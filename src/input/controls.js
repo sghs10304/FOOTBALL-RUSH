@@ -1,3 +1,9 @@
+export function modifierFor(action,z,q){
+ if(action==='pass' && z)return 'drive';
+ if(action==='through' && q)return 'lob';
+ if(action==='shoot')return z?'curve':q?'chip':null;
+ return null;
+}
 export function createControls(){
  const keys=new Set(),touch=new Set();let reset=false,aim=Math.PI,qHeld=false,qCombo=false;
  const watched=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyD','KeyS','KeyZ','KeyW','KeyA','KeyQ','KeyE','KeyR','KeyF','ShiftLeft','ShiftRight']);
@@ -7,5 +13,5 @@ export function createControls(){
  const has=(...codes)=>codes.some(code=>keys.has(code)||touch.has(code));
  return {get yaw(){return aim;},read(){const x=Number(has('ArrowDown','down'))-Number(has('ArrowUp','up')),z=Number(has('ArrowLeft','left'))-Number(has('ArrowRight','right'));if(x||z)aim=Math.atan2(x,z);
   const action=has('KeyD','shoot')?'shoot':has('KeyS','pass')?'pass':has('KeyW','through')?'through':has('KeyA','cross')?'cross':null;
-  const q=has('KeyQ');if(q&&action)qCombo=true;const switchOnRelease=qHeld&&!q&&!qCombo;if(!q)qCombo=false;qHeld=q;const input={x,z,aim,sprint:has('KeyE','ShiftLeft','ShiftRight','sprint'),action,modifier:has('KeyZ','curve')?'curve':q&&action==='shoot'?'chip':null,switch:(switchOnRelease||has('switch'))&&!action,reset};if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
+  const q=has('KeyQ');if(q&&action)qCombo=true;const switchOnRelease=qHeld&&!q&&!qCombo;if(!q)qCombo=false;qHeld=q;const input={x,z,aim,sprint:has('KeyE','ShiftLeft','ShiftRight','sprint'),action,modifier:modifierFor(action,has('KeyZ','curve'),q),switch:(switchOnRelease||has('switch'))&&!action,reset};if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
 }

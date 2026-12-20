@@ -1,10 +1,11 @@
+import {passPlan,shotPlan} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-8,z:1},{id:11,x:8,z:0}];
 const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0});
 export function activePlayer(s){return s.players.find(p=>p.id===s.activeId)||s.players[0];}
-export function createState(){return {tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,lastSwitch:false};}
+export function createState(){return {tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};}
 const approach=(a,b,n)=>a<b?Math.min(a+n,b):Math.max(a-n,b);
-export function resetPositions(s){const f=createState();for(const k of ['players','activeId','ball','charge','action','modifier','goalTimer','status','controlLock','passTarget','lastSwitch'])s[k]=f[k];}
+export function resetPositions(s){const f=createState();for(const k of ['players','activeId','ball','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
 function move(p,mx,mz,sprint,dt){let m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m;m=1;}sprint=!!sprint&&p.stamina>5&&m>.05;
  p.stamina=clamp(p.stamina+(sprint?-PLAYER.staminaDrain:PLAYER.staminaRecovery)*dt,0,100);
  const speed=sprint?PLAYER.sprintSpeed:PLAYER.speed,acc=m?PLAYER.acceleration:PLAYER.braking;
@@ -19,10 +20,20 @@ function passReceiver(s,p,aim,through){const fx=Math.sin(aim),fz=Math.cos(aim);r
 function release(s,p,input){const b=s.ball,action=s.action,charge=s.charge,mod=s.modifier;
  if(b.ownerId!==p.id&&dist(b,p)>1.38)return;
  if(b.y>.7)return;
- let aim=Number.isFinite(input.aim)?input.aim:p.yaw, speed=0,loft=0,spin=0;
- const pass=action==='pass'||action==='through'||action==='cross';
- if(pass){const receiver=passReceiver(s,p,aim,action==='through');if(!receiver)return;const lead=action==='through'?3:0;const dx=receiver.x-b.x,dz=receiver.z-b.z-lead,d=Math.hypot(dx,dz);aim=Math.atan2(dx,dz);speed=clamp(d*BALL.rollingDrag+4+charge*4,8,25);loft=action==='cross'?6.2:0; if(action==='cross')speed=clamp(d*1.15,10,24);s.passes++;s.passTarget=receiver.id;s.activeId=receiver.id;
- }else{speed=11+21*Math.max(.08,charge);loft=mod==='chip'?8:mod==='curve'?2.8:2;spin=mod==='curve'?(Math.cos(aim) > 0 ? -1:1)*2.8:0;s.attempts++;s.lastShot=speed;s.passTarget=null;}
+ const direction=Number.isFinite(input.aim)?input.aim:p.yaw;
+ const pass=action!=='shoot';
+ let plan;
+ if(pass){
+   const receiver=passReceiver(s,p,direction,action==='through');
+   if(!receiver)return;
+   plan=passPlan(b,receiver,action,mod,charge);
+   s.passes++;s.passTarget=receiver.id;s.activeId=receiver.id;
+   s.meet={x:plan.x,z:plan.z,until:s.tick+150};
+ }else{
+   plan=shotPlan(b,direction,mod,charge);
+   s.attempts++;s.lastShot=plan.speed;s.passTarget=null;s.meet=null;
+ }
+ const {aim,speed,loft,spin}=plan;
  // The kick only changes velocity. Never relocate the ball to an arbitrary point.
  b.vx=Math.sin(aim)*speed;b.vz=Math.cos(aim)*speed;b.vy=loft;b.spin=spin;b.ownerId=null;b.controlled=false;
  s.controlLock=pass ? .23 : .38;p.kick=.34;s.status=pass?'pass':'shot';
@@ -30,13 +41,14 @@ function release(s,p,input){const b=s.ball,action=s.action,charge=s.charge,mod=s
 function touchBall(s,p,input){const b=s.ball;if(s.controlLock>0||b.y>.48||p.touch>0)return;
  const distance=dist(p,b),speed=Math.hypot(p.vx,p.vz),ballSpeed=Math.hypot(b.vx,b.vz);
  if(distance>PLAYER.controlRadius||ballSpeed>20)return;
+ if(s.passTarget===p.id && s.meet && dist(b,s.meet)>1.25)return;
  // Gentle, periodic foot contacts. Between touches the ball integrates freely with friction.
- const moving=speed>.45,fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),lead=input.sprint?1.22:.74;
+ const moving=speed>.45 && !(s.passTarget===p.id && s.meet && dist(p,s.meet)<1),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),lead=input.sprint?1.22:.74;
  const tx=p.x+fx*lead,tz=p.z+fz*lead;
  const desiredX=moving?p.vx*1.12+(tx-b.x)*3.0:0,desiredZ=moving?p.vz*1.12+(tz-b.z)*3.0:0;
  const limit=input.sprint?11:8.2,mag=Math.hypot(desiredX,desiredZ),scale=mag>limit?limit/mag:1;
  b.vx+=(desiredX*scale-b.vx)*.87;b.vz+=(desiredZ*scale-b.vz)*.87;b.spin*=.22;
- p.touch=input.sprint?.23:.14;b.ownerId=p.id;b.controlled=true;s.passTarget=null;
+ p.touch=input.sprint?.23:.14;b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001&&b.vy<=0;
  const drag=Math.exp(-(ground?BALL.rollingDrag:BALL.drag)*dt);
@@ -53,11 +65,18 @@ export function step(s,input={},dt=STEP){
  s.tick++;s.elapsed+=dt;if(input.reset){resetPositions(s);return;}
  if(s.goalTimer>0){s.goalTimer=Math.max(0,s.goalTimer-dt);if(!s.goalTimer)resetPositions(s);return;}
  s.controlLock=Math.max(0,s.controlLock-dt);
- if(input.switch&&!s.lastSwitch&&!s.action){const next=nearest(s,s.activeId);if(next){s.activeId=next.id;s.passTarget=null;}}
+ if(input.switch&&!s.lastSwitch&&!s.action){const next=nearest(s,s.activeId);if(next){s.activeId=next.id;s.passTarget=null;s.meet=null;}}
  s.lastSwitch=!!input.switch;
  let p=activePlayer(s),mx=clamp(input.x||0,-1,1),mz=clamp(input.z||0,-1,1);
  // Receiver meets the incoming pass if the user hasn't given movement input.
- if(s.passTarget===p.id&&!mx&&!mz&&dist(p,s.ball)<8){const dx=s.ball.x-p.x,dz=s.ball.z-p.z,d=Math.hypot(dx,dz);if(d>1.1&&d<6){mx=dx/d;mz=dz/d;}}
+ if(s.meet && s.tick>s.meet.until){s.meet=null;s.passTarget=null;}
+ if(s.meet && s.passTarget===p.id && !mx && !mz){
+   const d=dist(p,s.meet);
+   if(d>.28){
+     mx=(s.meet.x-p.x)/Math.max(1,d);
+     mz=(s.meet.z-p.z)/Math.max(1,d);
+   }
+ }
  move(p,mx,mz,input.sprint,dt);
  // Other players offer predictable passing lanes, with bounded positional support.
  for(const q of s.players){if(q.id===p.id)continue;const anchor=START.find(a=>a.id===q.id),targetX=clamp(anchor.x+(p.x*.25),-FIELD.width/2+2,FIELD.width/2-2),targetZ=clamp(p.z+(anchor.z-5),-FIELD.length/2+3,FIELD.length/2-3),dx=targetX-q.x,dz=targetZ-q.z,d=Math.hypot(dx,dz);move(q,d>2?dx/d*.58:0,d>2?dz/d*.58:0,false,dt);}

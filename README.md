@@ -1,12 +1,12 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.2.0.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.2.1.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
 The frontend is static and can be served from GitHub Pages root. Three.js is loaded at a pinned version from jsDelivr; an internet connection and WebGL 2 are required.
 
 ## Play
-Arrow keys: screen-relative movement (attack right). E/Shift: sprint. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+D: curved shot. Q+D: chip shot. Tap Q: switch player; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
+Arrow keys: screen-relative movement (attack right). E/Shift: sprint. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: switch player; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.

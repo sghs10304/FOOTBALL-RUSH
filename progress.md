@@ -14,3 +14,12 @@ Original prompt: 이제 제작 시작하자 — FOOTBALL RUSH, 단계별 확장 
 - Three teammates, simple supporting movement, directional pass targeting, receiver auto-selection, independent ball integration and periodic dribble contacts.
 - Opposing AI, actual full matches, defense and networking remain future phases. Player models remain provisional; only jersey numbering changed.
 - Local unit tests now cover team selection, shots, curves, pass reception, dribble continuity and legacy boundaries. Browser verification remains blocked by missing local Chromium.
+
+## v0.2.1 — team training first
+Keep opposing AI and multiplayer on hold. Compare individual controls and outcomes before expanding the match.
+Reference: Nexon guide n4ArticleSN=160, https://fconline.nexon.com/news/guide/view?n4ArticleSN=160
+Video reference list (metadata only): https://www.youtube.com/watch?v=4A7jsbHj1zE and https://www.youtube.com/watch?v=6hBlu-56kF0
+- S, Z+S, W, Q+W and A: compare release speed, height, target, selected receiver and first contact at 2/20/40 ticks. All 15 neutral-input reception cases pass.
+- D and Z+D: forward aim assist, opposite curl from each wing. Both wing tests score in an empty goal. Speeds and spin are original tuning, not measured reference values.
+- Run npm test for each change. Check real Chromebook controls, latency, camera and frame times separately. Playwright launch currently lacks Chromium.
+- Next comparison: first-touch direction, abrupt stopping, sprint touch distance and control switching under directional input.
