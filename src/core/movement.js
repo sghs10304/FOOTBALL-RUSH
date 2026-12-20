@@ -1,8 +1,17 @@
 import {FIELD,PLAYER,clamp} from './config.js';
 
-export function move(p,mx,mz,sprint,dt,close=false){
+function dribbleSpeed(p){
+ return p.sprinting ? (p.close ? 6.6 : PLAYER.sprintSpeed) : (p.close ? 4.15 : PLAYER.speed);
+}
+
+export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  for(const k of ['burst','pushCooldown','pushBuffer','pushPose'])p[k]=Math.max(0,(p[k]||0)-dt);
  p.dribble=false;
+ // Aiming consumes the arrows, never the runner's existing velocity.
+ if(coast){
+  mx=p.vx;mz=p.vz;
+  sprint=p.sprinting;close=p.close;
+ }
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
  p.inputX=mx;p.inputZ=mz;
@@ -14,18 +23,24 @@ export function move(p,mx,mz,sprint,dt,close=false){
  const speed=Math.hypot(p.vx,p.vz);
  const alignment=moving&&speed>.1?(p.vx*mx+p.vz*mz)/(speed*Math.min(1,length)):1;
  const reverse=alignment<-.45&&speed>1;
- const cap=p.burst>0&&moving?(p.sprinting&&!p.close?10.8:7.6):p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
+ const cap=p.burst>0&&moving?(p.sprinting&&!p.close?10.8:7.6):dribbleSpeed(p);
  // Brake as a vector. Diagonal input has the same acceleration budget as axial input.
- const brake=!moving||alignment<.36||speed>cap+.1;
+ const brake=!coast&&(!moving||alignment<.36||speed>cap+.1);
  const acc=p.burst>0&&moving?42:brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
  const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
  const f=Math.min(1,dt*acc*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
- p.vx+=dx*f;p.vz+=dz*f;
+ if(coast){
+  // The next dribble touch must predict this same velocity, even mid-acceleration.
+  const carryCap=dribbleSpeed(p);
+  p.inputX=p.vx/carryCap;p.inputZ=p.vz/carryCap;
+ }else{
+  p.vx+=dx*f;p.vz+=dz*f;
+ }
  if((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst))p.touch=Math.min(p.touch,.035);
  p.wasSprinting=p.sprinting;
  p.brake=brake?Math.min(1,speed/6):0;
  p.turn=0;
- if(moving){
+ if(moving&&!coast){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
   if(Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
@@ -48,7 +63,7 @@ export function contact(p,b,settle){
  const period=cutting?.083:speed<4&&!p.close?.133:p.close?.15:long?25/60:.25;
  const running=Math.hypot(p.inputX,p.inputZ)>.05;
  const lead=cutting?.49:p.close?(p.sprinting?.58:.46):long?.76:.65;
- const cap=p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
+ const cap=dribbleSpeed(p);
  const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
  const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
  const side=cutting?0:long?.12:(p.foot===1?-.115:.115);

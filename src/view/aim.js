@@ -2,7 +2,7 @@ import * as T from 'three';
 import {aimedKick} from '../core/simulation.js';
 
 export function buildAim(scene,canvas){
- const meter=document.getElementById('meter'),bars=meter.querySelectorAll('i');
+ const meter=document.getElementById('meter'),fill=meter.querySelector('i');
  const screen=new T.Vector3();
  const ink=new T.MeshBasicMaterial({color:0xe6ff96,transparent:true,opacity:.9,depthWrite:false});
  const pointer=new T.Group();
@@ -32,7 +32,7 @@ export function buildAim(scene,canvas){
   meter.style.top=Math.max(42,(1-screen.y)*canvas.clientHeight/2)+'px';
   meter.classList.toggle('hot',power>.75);
   meter.classList.toggle('over',power>=1);
-  for(let i=0;i<4;i++)bars[i].style.setProperty('--fill',Math.max(0,Math.min(1,power*4-i))*100+'%');
+  fill.style.transform='scaleX('+power+')';
   const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
   document.getElementById('kick-label').textContent=power>=1?'오버파워':name+(receiver?' · '+receiver.id:'');

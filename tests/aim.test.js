@@ -56,3 +56,34 @@ test('a measured shot rises and scores while an overhit shot clears the goal',()
   else assert(peak>1.3&&s.score===1);
  }
 });
+
+for(const action of ['pass','through','cross','shoot']){
+ test(action+' preserves a running stride through aim changes and release',()=>{
+  const s=createState(),p=activePlayer(s);
+  run(s,60,{z:-1,sprint:true});
+  const {vx,vz,x,z,yaw}=p;
+  assert(vz < -8);
+  run(s,21,{action,x:-1,z:-1});
+  const left=s.kickAim;
+  run(s,21,{action,x:1,z:-1});
+  assert.notEqual(left,s.kickAim);
+  run(s,6,{action});
+  step(s);
+  assert.equal(p.yaw,yaw);
+  assert.equal(p.vx,vx);assert.equal(p.vz,vz);
+  assert.equal(p.x,x);
+  assert(Math.abs(p.z-(z+49*STEP*vz))<1e-6);
+  assert(s.ball.vx>0&&s.kickEvent);
+ });
+}
+test('stationary aim stays still, and diagonal mid-stride aim keeps both velocity components',()=>{
+ for(const count of [0,8,48]){
+  const s=createState(),p=activePlayer(s);
+  run(s,count,{x:-1,z:-1});
+  const {vx,vz,x,z,yaw}=p;
+  run(s,28,{action:'shoot',x:1,z:1});
+  assert.equal(p.yaw,yaw);
+  assert(Math.abs(p.x-(x+vx*STEP*28))<1e-6);
+  assert(Math.abs(p.z-(z+vz*STEP*28))<1e-6);
+ }
+});

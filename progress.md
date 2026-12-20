@@ -49,3 +49,8 @@ v0.5.0 – Broadcast framing and kick control
 - Camera and overhead cue reference: https://m.fconline.nexon.com/news/notice/view?n4ArticleSN=3975 . Four segments, assistance, pitch dimensions, trajectories and timings are original tuning.
 - Local Chromium keyboard playback: keep facing right, hold S and switch from up-right to down-right. Preview changes 10 to 11, then 11 receives. From the same run, 36 ticks of D scored and 54 ticks cleared the bar. The time trial remains completable.
 - 37 tests. Playback used fixed simulation steps, SwiftShader and Three r180. No physical Chromebook FPS measurement.
+
+v0.5.1 – Running kick aim
+- Preserve velocity and heading while winding up and on release. Keep normal leg motion when moving. Stationary aim remains stationary.
+- One rectangular fill with a black background, white border and translucent quarter marks. Existing power thresholds are unchanged.
+- Local Chromium keyboard playback with fixed time steps, Three r180 and SwiftShader. 7 ran from z=1.50 to -5.46 while aiming first at 10 then 11. 11 received the pass. Repeated with D. Tests include mid-acceleration diagonal motion and release.

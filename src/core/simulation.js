@@ -90,9 +90,8 @@ export function step(s,input={},dt=STEP){
   if(mx||mz)s.kickAim=Math.atan2(mx,mz);
   else if(!s.action)s.kickAim=p.yaw;
   else if(!button&&Number.isFinite(input.aim)&&!input.stickyAim)s.kickAim=input.aim;
-  mx=0;mz=0;
  }
- move(p,mx,mz,input.sprint,dt,input.close);
+ move(p,mx,mz,input.sprint,dt,input.close,!!winding);
  // Other players offer predictable passing lanes, with bounded positional support.
  for(const q of s.players){
   if(q.id===p.id)continue;
