@@ -33,3 +33,8 @@ v0.3.1 – Change of direction and close control
 - Reference for short dribbling combined with sprint: https://fconline.nexon.com/news/notice/view?n4ArticleSN=4706 (test announcement). Video search metadata only. All tuning below is original.
 - At 60 Hz, run straight for 120 ticks, measure mean centre separation over the last 60. Space 0.54 m, Space + E 0.58 m, normal 0.80 m, E 1.05 m. Reverse from sprint: first positive velocity tick 18 vs 30 previously; travel 1.15 vs 2.03 m.
 - npm test: 25 passing, including 720 timing cases for stops, right-angle cuts and reversals. Verify input feel and frame time on a Chromebook separately.
+
+v0.3.2 – Sprint touch and turn review
+- Played local Chromium with Playwright keyboard input and fixed 50 ms intervals using Three r180 and SwiftShader. Production browser WebGL disabled. Reference video stalled. Nexon developer notes on sprint separation: https://fconline.nexon.com/news/play/view?n4ArticleSN=21
+- Hold Shift+Right for 1.5 s, then Shift+Left for 1.25 s, then release. Review at 2.0 s: old ball trails the turned runner, new ball leads to the left. Plant foot still slides. No measured FC Online parity.
+- Ball radius reduced from .22 to .155 m for broadcast readability. Check goal margins and lofted passes during subsequent play reviews.

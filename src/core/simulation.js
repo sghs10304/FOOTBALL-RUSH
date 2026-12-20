@@ -40,7 +40,7 @@ function touchBall(s,p,input){const b=s.ball;if(s.controlLock>0||b.y>.48||p.touc
  b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001&&b.vy<=0;
- const drag=Math.exp(-(ground?BALL.rollingDrag:BALL.drag)*dt);
+ const drag=Math.exp(-(ground?(b.controlled?b.touchDrag:BALL.rollingDrag):BALL.drag)*dt);
  if(Math.abs(b.spin)>.01){const angle=b.spin*dt*.42,c=Math.cos(angle),sn=Math.sin(angle),vx=b.vx;b.vx=vx*c-b.vz*sn;b.vz=vx*sn+b.vz*c;b.spin*=Math.exp(-dt*1.0);}
  b.vx*=drag;b.vz*=drag;if(!ground)b.vy-=BALL.gravity*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
  if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}

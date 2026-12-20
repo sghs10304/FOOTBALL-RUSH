@@ -3,6 +3,7 @@ import {FIELD,PLAYER,clamp} from './config.js';
 export function move(p,mx,mz,sprint,dt,close=false){
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
+ p.inputX=mx;p.inputZ=mz;
  p.sprinting=!!sprint&&moving&&p.stamina>5;
  p.close=!!close&&moving;
  const drain=p.sprinting?PLAYER.staminaDrain: -PLAYER.staminaRecovery;
@@ -33,18 +34,34 @@ export function move(p,mx,mz,sprint,dt,close=false){
  p.kick=Math.max(0,p.kick-dt);p.touch=Math.max(0,p.touch-dt);
 }
 
-// A contact changes velocity only. Compensate for rolling friction until the next stride.
+
+// Predict the runner's travel through this stride, including acceleration.
+// A cut uses several short contacts around the plant foot.
 export function contact(p,b,settle){
  const speed=Math.hypot(p.vx,p.vz);
- const period=p.brake?.10:p.close?.115:p.sprinting?.265:.185;
- const lead=p.brake?.45:p.close?.48:p.sprinting?1.09:.74;
- const moving=speed>.45&&!settle;
- const gain=p.brake?7:p.close?6:3.5,carry=1+period*.4;
- const vx=moving?p.vx*carry+(Math.sin(p.yaw)*lead+p.x-b.x)*gain:0;
- const vz=moving?p.vz*carry+(Math.cos(p.yaw)*lead+p.z-b.z)*gain:0;
- const limit=p.sprinting?11:8.2;
- const scale=Math.min(1,limit/Math.max(.001,Math.hypot(vx,vz)));
- const absorb=settle?.96:.90;
+ const cutting=p.brake>0||Math.abs(p.turn)>.025;
+ const long=p.sprinting&&!p.close;
+ const period=cutting?.083:p.close?.15:long?.35:.25;
+ const running=Math.hypot(p.inputX,p.inputZ)>.05;
+ const lead=cutting?.49:p.close?(p.sprinting?.58:.46):long?.68:.65;
+ const cap=p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
+ const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
+ const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
+ const side=cutting?0:long?.12:(p.foot===1?-.115:.115);
+ const drive=running&&!settle;
+ const moving=drive||(!settle&&speed>.5);
+ const x=p.x-b.x+Math.sin(angle)*lead+fz*side;
+ const z=p.z-b.z+Math.cos(angle)*lead-fx*side;
+ const ax=p.inputX*cap-p.vx,az=p.inputZ*cap-p.vz;
+ const ramp=Math.hypot(ax,az)/(period*(cutting?29:18));
+ const avg=ramp>1?.5/ramp:1-.5*ramp;
+ const drag=long&&!cutting?2.2:1.2;
+ const gain=drag/Math.expm1(drag*period)+drag;
+ const vx=moving?(x+(p.vx+ax*avg)*period)*gain:0;
+ const vz=moving?(z+(p.vz+az*avg)*period)*gain:0;
+ const scale=Math.min(1,(long?14:10)/Math.max(.01,Math.hypot(vx,vz)));
+ const absorb=settle?.96:.97;
  b.vx+=(vx*scale-b.vx)*absorb;b.vz+=(vz*scale-b.vz)*absorb;b.spin*=.22;
- p.touch=period;
+ b.touchDrag=drag;p.touch=period-1e-8;
+ if(moving){p.foot=long&&!cutting?1:p.foot===1?-1:1;p.stride=period;p.steps=long&&!cutting?2:1;}
 }

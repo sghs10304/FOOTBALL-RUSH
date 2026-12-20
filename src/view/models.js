@@ -12,6 +12,11 @@ export function buildPlayer(scene,number=7){
 }
 export function animatePlayer(model,p,dt){const speed=Math.hypot(p.vx,p.vz),weight=Math.min(speed/4,1);const brake=p.brake||0;
  model.phase+=dt*speed*(p.close?2.55:1.95);
+ if(p.stride&&p.touch>0&&speed>.5&&p.touch<=p.stride&&p.kick<=0){
+  const phase=(1-p.touch/p.stride)*Math.PI*p.steps-p.foot*Math.PI/2;
+  const error=phase-model.phase;
+  model.phase+=Math.atan2(Math.sin(error),Math.cos(error))*Math.min(1,dt*21);
+ }
  const wave=Math.sin(model.phase)*weight*(1-.55*brake);
  model.root.position.set(p.x,0,p.z);
  model.root.rotation.y=p.yaw;
