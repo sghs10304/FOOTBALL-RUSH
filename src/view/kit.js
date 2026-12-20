@@ -89,9 +89,9 @@ function jersey(mesh,id,teal){
  oval(lime,-69,1367,125,10,11,3);
  oval(white,71,1368,120,19,5,5);
  // Back print follows the curved fabric without a rectangular backing.
- const digits={0:'1111110',1:'0110000',7:'1110000'};
+ const digits={2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
  for(const [i,d] of [...String(id)].entries()){
-  const x=id===10?(i===0?-83:22):id===11?(i===0?-64:4):0;
+  const x=(id===10||id===21||id===17)?(i===0?-83:22):id===11?(i===0?-64:4):0;
   for(const [k,[dx,y,w,h]] of [[0,1386,39,9],[30,1343,10,45],[30,1262,10,45],[0,1220,39,9],[-30,1262,10,45],[-30,1343,10,45],[0,1303,39,9]].entries()){
    if(digits[d][k]==='0')continue;
    mesh.print(-(x+dx),y,w,h);
@@ -104,6 +104,8 @@ function joint(parent,x,y){
 }
 // Lengths are ratios of the base rig. Height stays fixed when proportions change.
 export const profiles={
+ 17:{heightCm:182,weightKg:78,armLength:1,legLength:1,face:7},
+ 21:{heightCm:179,weightKg:76,armLength:1,legLength:1,face:11},
  1:{heightCm:193,weightKg:88,armLength:1.09,legLength:1.06,face:11},
  7:{heightCm:178,weightKg:75,armLength:1.04,legLength:1.025,face:'mbappe',number:10},
  10:{heightCm:173,weightKg:69,armLength:.97,legLength:.96,face:10,number:7},
@@ -112,7 +114,7 @@ export const profiles={
 export function makeKit(body,id,profile=profiles[id]||profiles[7]){
  const {heightCm,weightKg,armLength,legLength,face}=profile;
  const [skin,hair,boot]=looks[face]||looks[7];
- const teal=id===1?0xff6423:0x0ab39b;
+ const teal=id===1?0xff6423:id>=17?0xe43252:0x0ab39b;
  const width=Math.sqrt(weightKg/76*181/heightCm);
  const offset=.91*(legLength-1);
  body.scale.set(width,heightCm/(181+offset*100),width);

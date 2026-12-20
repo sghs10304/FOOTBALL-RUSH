@@ -1,0 +1,115 @@
+import {move,contact} from './movement.js';
+import {clamp} from './config.js';
+
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+function chase(p,x,z,dt,sprint=false,pace=1){
+ const dx=x-p.x,dz=z-p.z;
+ const k=pace/Math.max(1.2,Math.hypot(dx,dz));
+ move(p,dx*k,dz*k,sprint,dt);
+}
+export function defending(s){return !s.course&&s.rivals.length>0&&!!s.counter;}
+function possess(s,p){
+ const b=s.ball;
+ s.counter=s.rivals.includes(p);
+ if(s.counter){
+  s.lostAt=s.tick;s.counterPass=s.status==='awayPass';
+  for(const q of s.players){q.run=null;q.trick=null;q.scoop=0;q.shield=false;q.pushBuffer=0;}
+ }else{
+  if(p.challenge){p.followTackle=p.challenge;p.followTime=p.challenge==='slide'?.31:.16;}
+  s.activeId=p.id;s.cancelHeld=true;s.helper=null;
+  for(const q of s.players){q.challenge=null;q.jockey=false;}
+ }
+ s.controlLock=0;s.charge=0;s.action=s.modifier=s.meet=s.passTarget=null;
+ s.challengeUntil=s.tick+21;
+ b.ownerId=p.id;b.controlled=true;b.vy=0;b.spin=0;
+ p.touch=0;p.burst=0;
+ contact(p,b,false);
+ s.status=s.counter?'counter':'won';
+}
+export function defendInput(s,p,input,dt){
+ const b=s.ball,dx=b.x-p.x,dz=b.z-p.z,r=Math.max(.01,distance(b,p));
+ const kind=input.slide?'slide':input.tackle?'stand':input.duel?'shoulder':null;
+ if(kind&&s.tick>=(p.readyAt||0)){
+  p.challenge=kind;p.readyAt=s.tick+({slide:57,stand:30,shoulder:16})[kind];
+  p.until=s.tick+({slide:27,stand:11,shoulder:8})[kind];
+  p.lunge=Math.hypot(input.x||0,input.z||0)>.1?Math.atan2(input.x||0,input.z||0):Math.atan2(dx,dz);
+ }
+ if(s.tick>=p.until)p.challenge=null;
+ p.jockey=!!input.jockey;
+ if(p.challenge==='slide'){
+  const speed=8*(p.until-s.tick)/27;
+  p.vx=speed*Math.sin(p.lunge);p.vz=speed*Math.cos(p.lunge);p.yaw=p.lunge;
+  move(p,0,0,false,dt,false,true);
+ }else if(input.jockey){
+  const x=input.x||0,z=input.z||0;
+  const auto=x||z?0:clamp((r-1.12)*.65,-.35,.9);
+  move(p,x*.62+dx/r*auto,z*.62+dz/r*auto,false,dt);
+  p.yaw=Math.atan2(dx,dz);
+ }else move(p,input.x||0,input.z||0,input.sprint,dt);
+}
+export function cover(s,q,dt){
+ if(q.id===s.helper)chase(q,s.ball.x,s.ball.z+.32,dt,true);
+ else chase(q,s.ball.x*.52+(q.id===10?-3:3),Math.min(26,s.ball.z+4.2),dt,true);
+}
+function separate(a,b){
+ const d=distance(a,b);
+ if(d>=.59)return;
+ const x=d?(a.x-b.x)/d:1,z=d?(a.z-b.z)/d:0;
+ const push=(.59-d)*.5;
+ a.x=clamp(a.x+x*push,-16.55,16.55);b.x=clamp(b.x-x*push,-16.55,16.55);
+ a.z=clamp(a.z+z*push,-27.55,27.55);b.z=clamp(b.z-z*push,-27.55,27.55);
+}
+export function contest(s,p,input,dt){
+ if(s.course||!s.rivals.length)return;
+ const b=s.ball,opp=s.rivals,carrier=opp.find(q=>q.id===b.ownerId);
+ const nearest=distance(opp[0],b)<distance(opp[1],b)?opp[0]:opp[1];
+ const mate=opp.find(q=>q!==carrier);
+ for(const q of opp){
+  if(q===carrier){
+   const lane=Math.abs(q.x)>2?0:q.x+(p.x>q.x?-1.4:1.4);
+   chase(q,lane,27.5,dt,false,.88);
+   if(!q.touch)contact(q,b,false);
+  }else if(carrier)chase(q,carrier.x>0?-5:5,Math.min(24,carrier.z+4),dt,true);
+  else if(q===nearest){
+   const offset=s.counter?0:Math.min(1.2,distance(q,b)*.09);
+   chase(q,b.x+b.vx*.09,b.z-offset,dt,distance(q,b)>6,.84);
+  }else chase(q,b.x*.45+(nearest.x>0?-3:3),Math.max(-24,b.z-7),dt,false,.94);
+ }
+ for(const q of opp)for(const player of s.players)separate(q,player);
+ separate(opp[0],opp[1]);
+ if(!s.counter){
+  const owner=s.players.find(q=>q.id===b.ownerId);
+  const reach=owner?.trick?.38:owner?.shield?.45:.82;
+  if(s.tick>s.challengeUntil&&b.y<.5&&distance(nearest,b)<reach&&Math.hypot(b.vx,b.vz)<19){
+   if(owner?.shield&&distance(nearest,owner)<distance(nearest,b))return;
+   possess(s,nearest);
+  }
+  return;
+ }
+ const helper=s.players.find(q=>q.id===s.helper);
+ if((s.tick>s.challengeUntil||p.challenge&&carrier&&s.tick-s.lostAt>=2)&&b.y<.58){
+  const gap=distance(p,b);
+  const toward=(b.x-p.x)*Math.sin(p.lunge||0)+(b.z-p.z)*Math.cos(p.lunge||0);
+  if(p.challenge==='shoulder'&&carrier&&distance(p,carrier)<1.15){
+   carrier.vx+=(carrier.x-p.x)*1.6;carrier.vz+=(carrier.z-p.z)*1.6;
+  }
+  const reach=p.challenge==='slide'?1.75:p.challenge==='stand'?1.43:p.challenge==='shoulder'?1.17:p.jockey?.79:.51;
+  if(gap<reach&&(!p.challenge||toward>-.2||gap<.55))return possess(s,p);
+  if(helper&&distance(helper,b)<.89)return possess(s,helper);
+ }
+ if(!carrier){
+  if(s.status==='awayShot'&&b.vz<0)s.status='loose';
+  if(s.tick>s.challengeUntil&&distance(nearest,b)<1.18&&b.y<.5&&s.status!=='awayShot')possess(s,nearest);
+  return;
+ }
+ const age=s.tick-s.lostAt;
+ const shoot=b.z>17&&age>26;
+ const pass=!shoot&&!s.counterPass&&age>45&&distance(carrier,p)<3.6&&distance(carrier,mate)>3&&mate.z>carrier.z-1;
+ if(!shoot&&!pass)return;
+ const dx=(shoot?1.25:mate.x)-b.x,dz=(shoot?28:mate.z+1)-b.z;
+ const scale=(shoot?20:12)/Math.max(.1,Math.hypot(dx,dz));
+ Object.assign(b,{vx:dx*scale,vz:dz*scale,vy:shoot?3:0,ownerId:null,controlled:false,spin:0});
+ carrier.kick=.34;carrier.kickDir=Math.atan2(dx,dz);
+ s.status=shoot?'awayShot':'awayPass';s.counterPass=true;
+ s.challengeUntil=s.tick+(pass?12:5);
+}

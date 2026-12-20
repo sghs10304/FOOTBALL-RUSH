@@ -5,7 +5,7 @@ function dribbleSpeed(p){
 }
 
 export function move(p,mx,mz,sprint,dt,close=false,coast=false){
- for(const k of ['burst','pushCooldown','pushBuffer','pushPose','receive'])p[k]=Math.max(0,(p[k]||0)-dt);
+ for(const k of ['burst','pushCooldown','pushBuffer','pushPose','receive','followTime'])p[k]=Math.max(0,(p[k]||0)-dt);
  p.dribble=false;p.plant=Math.max(0,(p.plant||0)-dt);
  // Aiming consumes the arrows, never the runner's existing velocity.
  if(coast){

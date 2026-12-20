@@ -3,7 +3,7 @@ import {gates} from './core/course.js';
 import {createState,step,snapshot,activePlayer} from './core/simulation.js';
 import {STEP} from './core/config.js';
 import {createControls} from './input/controls.js';
-const $=id=>document.getElementById(id),canvas=$('game'),state=createState(),controls=createControls(canvas);
+const $=id=>document.getElementById(id),canvas=$('game'),state=createState({opposition:true}),controls=createControls(canvas);
 let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
 const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
 const sound=kickAudio(),passKey=document.querySelector('[data-control=pass]');
@@ -20,9 +20,24 @@ $('model').onclick=$('exit').onclick=toggleStudio;
 window.addEventListener('keydown',e=>{
  if(!e.repeat&&(e.code==='KeyM'||(inspecting&&e.code==='Escape')))toggleStudio();
 });
+const control=name=>document.querySelector('[data-control="'+name+'"]');
+let lastMode;
+function defenseHUD(){
+ const defense=state.counter;
+ if(lastMode===defense)return;
+ lastMode=defense;
+ $('pitch').classList.toggle('defense',defense);
+ control('shoot').textContent=defense?'태클':'슛';
+ control('run').textContent=defense?'압박':'침투';
+ control('push').textContent=defense?'견제':'돌파';
+}
 const shirt=id=>id===7?10:id===10?7:id;
 const pad=n=>String(n).padStart(2,'0');
 function hud(){
+ defenseHUD();
+ $('ai').textContent=state.course?'TIME TRIAL':state.rivals.length?'AI 대전 · B':'자유 연습 · B';
+ $('away').textContent=state.rivals.length&&!state.course?' : '+pad(state.awayScore):'';
+ $('goal-unit').hidden=!!state.rivals.length&&!state.course;
  const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);$('player-number').textContent=pad(shirt(p.id));$('player-name').textContent=p.id===7?'MBAPPÉ · ST':'RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
  if(c){
   ui.time.textContent=c.time.toFixed(2);
@@ -41,6 +56,10 @@ function hud(){
   if(!state.action&&state.ball.ownerId===p.id&&state.players.some(q=>q.run))
    ui.message.textContent=state.players.filter(q=>q.run).map(q=>shirt(q.id)+'번').join(' · ')+' 침투 중';
  }
+ if(state.counter){
+  ui.possession.textContent='수비 · S 전환 / Q 동료 압박';
+  ui.message.textContent=state.status==='conceded'?'실점 · 잠시 후 재개':p.challenge==='slide'?'슬라이딩':p.challenge==='stand'?'스탠딩 태클':p.challenge==='shoulder'?'몸싸움':state.helper?'동료 압박 중':p.jockey?'견제 중':'Space 몸싸움 · D 태클 · A 슬라이딩';
+ }
  if(state.missTimer)ui.message.textContent='아웃 · 다시 시작합니다';
  else if(state.charge>=1)ui.message.textContent='4칸 가득 참 · 다음엔 조금 일찍 놓으세요';
  if(state.status==='goal'&&!ui.goal.classList.contains('show')){
@@ -51,7 +70,7 @@ function hud(){
   ui.goal.querySelector('strong').textContent=n===3&&!c?'HAT TRICK!':'GOAL!';
  }
  ui.goal.classList.toggle('show',state.status==='goal'&&(!c||c.finished));}
-function update(dt){if(active&&!inspecting){const score=state.score;step(state,controls.read(dt),dt);if(state.score>score)sound.cheer();sound.play(state.kickEvent);}}
+function update(dt){if(active&&!inspecting){const score=state.score;step(state,controls.read(activePlayer(state).yaw),dt);if(state.score>score)sound.cheer();sound.play(state.kickEvent);}}
 function render(dt){if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}
  frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}

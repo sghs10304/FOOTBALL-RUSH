@@ -40,3 +40,7 @@
 @media(pointer:coarse){.touch-actions{display:grid;grid-template-columns:repeat(3,1fr);max-width:166px}.touch-actions button{white-space:nowrap;font-size:11px;padding:3px}}
 @media(pointer:coarse) and (max-height:540px){.touch-controls{bottom:8px}.hud-bottom{display:none}.touch-actions{grid-template-columns:repeat(4,1fr);max-width:200px}.touch-actions button{height:35px}}
 @media(max-width:500px){.brand small,.quality{display:none}.brand{font-size:13px}.top-actions{gap:3px}.bio{top:4%}}
+#ai{display:block;background:transparent;padding:0;border:0;pointer-events:auto;touch-action:manipulation}
+#away{color:#ff8895}
+.pitch-wrap:not(.defense) :is([data-control=duel],[data-control=slide]),.defense .touch-actions :is([data-control=shield],[data-control=feint],[data-control=stepover],[data-control=roulette],[data-control=curve],[data-control=through]){display:none}
+@media(max-width:540px){.scoreboard .score{font-size:21px}.scoreboard .vline{margin:0 3px}}

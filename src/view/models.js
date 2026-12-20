@@ -41,6 +41,18 @@ export function animatePlayer(model,p,dt,charge=0){
    leg.hip.rotation.z+=side*wave*.58;
   }
  }
+ const challenge=p.challenge||(p.followTime>0&&!p.kick?p.followTackle:null);
+ if(p.jockey||challenge){
+  model.body.position.y-=.07;
+  model.arms[0].shoulder.rotation.z-=.5;
+  model.arms[1].shoulder.rotation.z+=.5;
+  if(challenge==='slide'){
+   model.body.position.y-=.53;model.spine.rotation.x=-.55;
+   model.legs[1].hip.rotation.x=-1.46;model.legs[1].knee.rotation.x=.1;
+   model.legs[0].hip.rotation.x=-1.58;model.legs[0].knee.rotation.x=1.2;
+  }else if(challenge==='stand')model.legs[1].hip.rotation.x=-.91;
+  else if(challenge==='shoulder')model.spine.rotation.z=.42;
+ }
  if(p.id===1){
   const reach=p.reach;
   model.body.rotation.z=-p.dive*reach*1.08;

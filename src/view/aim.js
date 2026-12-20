@@ -20,7 +20,8 @@ export function buildAim(scene,canvas){
   const fx=document.getElementById('impact'),event=s.kickEvent;
   const age=event?s.tick-event.tick:100;
   fx.hidden=!event||event.pass||age>13;
-  if(!fx.hidden){
+  if(!fx.hidden&&fx.dataset.tick!==String(event.tick)){
+   fx.dataset.tick=String(event.tick);
    screen.set(event.x,event.y,event.z).project(camera);
    fx.style.setProperty('--x',(screen.x+1)*50+'%');
    fx.style.setProperty('--y',(1-screen.y)*50+'%');

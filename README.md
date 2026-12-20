@@ -1,12 +1,12 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.7.0.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.8.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
 The frontend is static and can be served from GitHub Pages root. Three.js is loaded at a pinned version from jsDelivr; an internet connection and WebGL 2 are required.
 
 ## Play
-Arrow keys: screen-relative movement (attack right). E/Shift: sprint. Space + arrows: close control. E + Space: quick close control. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: send a teammate forward. S without possession switches player. S during shot charge cancels into a scoop turn; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
+Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: close control. E + Space: quick close control. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: send a teammate forward. S without possession switches player. S during shot charge cancels into a scoop turn; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
@@ -28,7 +28,7 @@ No player assets are taken from existing games. This is an original training-gro
 
 ## Run & Cut (v0.7.0)
 
-- Tap C with a direction to push the ball. E/Shift + C pushes further and consumes more stamina. Space keeps it short. The ball travels independently, so commit to the chase before cutting.
+- Tap C with a direction to push the ball. E + C pushes further and consumes more stamina. Space keeps it short. The ball travels independently, so commit to the chase before cutting.
 - V toggles between broadcast and a closer sideline view. Direction keys remain screen-relative.
 - T starts or exits the time trial. Dribble through each lime gate towards the right goal and score. R retries. The best time lasts until the page reloads.
 
@@ -43,6 +43,11 @@ Edit profiles in src/view/kit.js to vary height (cm), weight (kg), relative arm 
 ## Touch and player preview (v0.7.0)
 
 - Enter a direction as a pass arrives. Space cushions the reception, and sprint leads into open space.
-- Hold H to shield. The keeper is the only opponent in practice. Choose a direction and tap J for a body feint, K for a stepover, or L for a roulette.
+- Hold H to shield. While in possession hold Shift and tap a side relative to your facing for a body feint. Tap forward then a side for a stepover, or back, side and forward for a roulette. Release Shift and steer out. Each step has a 430 ms input window. Touch devices retain gesture shortcuts.
 - Open #model or press M to pause and inspect Mbappé. Drag to orbit and toggle face or full length. Escape returns to play.
 - The [club profile](https://www.realmadrid.com/en-US/football/first-team/players/kylian-mbappe) supplies 178 cm, 75 kg and shirt 10. The head contour mesh and UV atlas use the supplied references. Limb proportions are visual estimates. Internal simulation IDs remain stable when shirt numbers change.
+
+## Versus AI (v0.8.0)
+The two red outfield players press, cover and counter towards the left goal. Press B or tap the mode label to toggle between AI and keeper practice. Position resets on mode changes. Time trial excludes opposing players. Your goal is unguarded.
+- Defend with Space for a light challenge or shoulder contest, D for a standing tackle, A for a slide, C to jockey, Q for second-player pressure, S to switch, and E to sprint.
+- With the ball, Space is close control, D shoots, A lobs and C pushes. Shift is reserved for skill commands. The team's test rating is three stars. Feint and stepover require two stars and roulette requires three.

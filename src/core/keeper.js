@@ -10,15 +10,15 @@ export function defend(s,dt){
  if(!k||s.course)return;
  const time=(b.z-k.z)/Math.max(.01,-b.vz);
  const incoming=b.vz<-3&&time>=0&&time<1.5&&!b.controlled;
- const reacted=incoming&&s.tick-(s.kickEvent?.tick??0)>10;
+ const reacted=incoming&&s.tick-(s.kickEvent?.tick??0)>8;
  const projected=b.x+b.vx*time;
  const target=clamp(reacted?projected:b.x*.27,-1.65,1.65);
  k.recovery=Math.max(0,k.recovery-dt);
  if(!k.recovery){
-  const cap=reacted?3.4:2.6;
+  const cap=reacted?3.65:2.8;
   k.vx=clamp((target-k.x)*6,-cap,cap);
   k.x+=k.vx*dt;
-  if(reacted&&time<.22&&Math.abs(projected-k.x)>.38&&b.y<3.4){
+  if(reacted&&time<.235&&Math.abs(projected-k.x)>.38&&b.y<3.4){
    k.dive=Math.sign(projected-k.x);k.recovery=.82;
   }
  }else k.vx=0;
@@ -28,7 +28,7 @@ export function defend(s,dt){
  if(b.vz>=0||dz<0||dz>-b.vz*dt+.12)return;
  const dx=b.x+b.vx*dt-k.x;
  const stretch=dx*k.dive>0?k.reach:0;
- if(Math.abs(dx)>.55+stretch*.79||b.y>2.04-.44*stretch)return;
+ if(Math.abs(dx)>.58+stretch*.82||b.y>2.09-.44*stretch)return;
  b.vz=8+Math.abs(b.vz)*.25;b.vx=(dx<0?-1:1)*4.2;b.vy=2.7;
  b.ownerId=null;b.controlled=false;b.spin=0;
  s.saves++;s.status='save';s.controlLock=.32;s.passTarget=null;s.meet=null;

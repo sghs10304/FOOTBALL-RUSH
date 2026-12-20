@@ -68,3 +68,8 @@ v0.5.2 – Kick rendering hotfix
 - Added directed reception, foot choice, turn planting, shielding and three dribble moves with keyboard and touch support.
 - Tested the shared rig with a custom head and an interactive full-length and portrait view.
 - 58 Node tests passed. Local Chromium with Three r180 and SwiftShader verified desktop inputs, touch emulation, model rotation, goal and save sequences. Physical Chromebook and live CDN not tested.
+
+## v0.8.0
+- Replaced J/K/L with heading-relative Shift gestures. Added AI counterattacks, defense controls, practice toggle and stronger keeper responses.
+- Camera impulse now applies after smoothing without feeding back into the next frame. Anchored the shot overlay once per kick.
+- 67 tests passed. Local Chromium checks covered Shift gestures, winning back possession, pressure, mode switching and AI scoring. At 60 Hz simulation steps, peak camera X displacement per frame over 16 frames after a stationary power shot fell from 1.673 m to 0.103 m. This measures camera motion, not frame time. No physical Chromebook measurements.

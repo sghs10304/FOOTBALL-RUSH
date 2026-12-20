@@ -45,6 +45,7 @@ export function receive(p,b,input,held){
  p.foot=Math.sign(Math.sin(angle-p.yaw))||1;
  p.receive=.21;p.touch=soft?.15:.125;
 }
+const requirement={feint:2,stepover:2,roulette:3};
 const tricks={feint:.33,stepover:.42,roulette:.56};
 export function skillMove(s,p,input,dt,move){
  const b=s.ball;
@@ -55,11 +56,11 @@ export function skillMove(s,p,input,dt,move){
   p.trick=null;return false;
  }
  const x=input.x||0,z=input.z||0;
- if(input.skill&&tricks[input.skill]&&!p.cooldown&&!p.trick&&p.stamina>=5){
+ if(input.skill&&tricks[input.skill]&&(p.skillStars??3)>=requirement[input.skill]&&!p.cooldown&&!p.trick&&p.stamina>=5){
   const dir=x||z?Math.atan2(x,z):p.yaw;
   const delta=Math.atan2(Math.sin(dir-p.yaw),Math.cos(dir-p.yaw));
-  const side=Math.abs(delta)<.1?-(p.foot||1):Math.sign(delta);
-  p.trick={name:input.skill,time:0,start:p.yaw,side,exit:p.yaw+(Math.abs(delta)<.1?side*.58:clamp(delta,-1.8,1.8))};
+  const side=input.skillSide||(Math.abs(delta)<.1?-(p.foot||1):Math.sign(delta));
+  p.trick={name:input.skill,time:0,start:p.yaw,side,exit:p.yaw+(input.skillSide?(input.skill==='feint'?-side:side)*.69:Math.abs(delta)<.1?side*.58:clamp(delta,-1.8,1.8))};
   p.cooldown=tricks[input.skill]+.18;p.stamina-=5;p.touch=0;p.burst=0;
  }
  const trick=p.trick;
@@ -69,8 +70,12 @@ export function skillMove(s,p,input,dt,move){
   const {name,start,side,exit}=trick;
   const t=trick.time=Math.min(1,trick.time+dt/tricks[name]);
   const spin=name==='roulette',fake=name==='feint';
+  if(!input.gesture&&(x||z)&&t<.7){
+   const d=Math.atan2(x,z)-start;
+   trick.exit=start+clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.8,1.8);
+  }
   const cut=clamp((t-(spin?.64:.43))*3.8,0,1);
-  const dir=start+(exit-start)*cut-(fake?.68:.14)*side*Math.sin(Math.PI*t*2)*(1-cut);
+  const dir=start+(exit-start)*cut+(fake?.68:.14)*side*Math.sin(Math.PI*t*2)*(1-cut);
   const pace=(spin?.48:fake?.6:.54)+cut*.46;
   move(p,Math.sin(dir)*pace,Math.cos(dir)*pace,false,dt);
   angle=spin?start+side*Math.sin(t*Math.PI)*1.6+(exit-start)*cut:start+(exit-start)*cut;
@@ -80,7 +85,7 @@ export function skillMove(s,p,input,dt,move){
   p.shield=true;
   const face=shield?p.yaw:Math.atan2(b.x-p.x,b.z-p.z);
   move(p,x*.48,z*.48,false,dt,true);
-  const k=s.course?null:s.keeper;
+  const k=s.course?null:[s.keeper,...s.rivals].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
   const away=k&&Math.hypot(k.x-p.x,k.z-p.z)<4?Math.atan2(p.x-k.x,p.z-k.z):face;
   p.yaw=face+clamp(Math.atan2(Math.sin(away-face),Math.cos(away-face)),-.13,.13);
   angle=p.yaw;lead=.54;
