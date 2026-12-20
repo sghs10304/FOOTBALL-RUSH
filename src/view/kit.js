@@ -74,7 +74,7 @@ function portrait({loft,oval},id,skin,hair){
 
 function jersey(mesh,id){
  const {loft,oval}=mesh;
- loft(ink,[[857,176,109,-8],[933,184,127,-8],[986,152,95]]);
+
  loft(teal,[[974,172,115],[1000,174,116],[1021,162,110],[1045,169,113],[1120,153,104],[1210,160,108],[1325,202,127],[1390,214,128],[1450,207,104],[1480,173,88],[1513,79,70]],0,32);
  loft(ink,[[1493,112,84],[1517,79,74]]);
  loft(lime,[[1510,92,78],[1517,80,75]]);
@@ -102,7 +102,11 @@ function joint(parent,x,y){
 export function makeKit(body,id){
  const [skin,hair,boot,width,height]=looks[id]||looks[7];
  body.scale.set(width,height,width);
- const torso=sculpt(body);
+ const pelvis=sculpt(body);
+ pelvis.loft(ink,[[857,176,109,-8],[933,184,127,-8],[995,154,102],[1030,137,91]]);
+ pelvis.finish();
+ const spine=joint(body,0,.98),chest=joint(spine,0,-.98);
+ const torso=sculpt(chest);
  portrait(torso,id,skin,hair);jersey(torso,id);
  const legs=[],arms=[];
  for(const s of [-1,1]){
@@ -118,12 +122,14 @@ export function makeKit(body,id){
   shin.loft(0xe2f7ef,[[-424,39,43],[-350,38,44,-7],[-272,45,52,-13],[-175,61,72,-21],[-136,61,69,-18],[-92,57,61,-9]]);
   shin.loft(teal,[[-126,64,71,-15],[-91,59,63,-9]]);
   shin.loft(ink,[[-117,65,72,-13],[-109,64,71,-12]]);
-  shin.loft(boot,[[-468,54,132,70],[-447,59,136,70],[-422,55,125,65],[-396,49,78,23],[-376,43,49,0]]);
-  shin.loft(ink,[[-474,52,129,70],[-463,56,134,70]]);
-  for(const z of [-22,103,155])for(const x of [-26,26])shin.oval(ink,x,-479,z,8,9,9,6);
-  for(let j=0;j<4;j++)shin.oval(ink,0,-396-j*6,90+13*j,31,4,5,8);
-  shin.finish();legs.push({hip,knee});
-  const shoulder=joint(body,s*.217,1.404),elbow=joint(shoulder,0,-.294);
+  shin.finish();
+  const ankle=joint(knee,0,-.4),shoe=sculpt(joint(ankle,0,.4));
+  shoe.loft(boot,[[-468,54,132,70],[-447,59,136,70],[-422,55,125,65],[-396,49,78,23],[-376,43,49,0]]);
+  shoe.loft(ink,[[-474,52,129,70],[-463,56,134,70]]);
+  for(const z of [-22,103,155])for(const x of [-26,26])shoe.oval(ink,x,-479,z,8,9,9,6);
+  for(let j=0;j<4;j++)shoe.oval(ink,0,-396-j*6,90+13*j,31,4,5,8);
+  shoe.finish();legs.push({hip,knee,ankle});
+  const shoulder=joint(chest,s*.217,1.404),elbow=joint(shoulder,0,-.294);
   shoulder.rotation.z=s*.155;
   const arm=sculpt(shoulder),hand=sculpt(elbow);
   arm.loft(skin,[[-329,37,41],[-286,45,46],[-218,54,62,3],[-139,57,61]]);
@@ -138,5 +144,5 @@ export function makeKit(body,id){
   for(let j=0;j<4;j++)hand.oval(skin,-s*5,-335,24-16*j,17,32-j*2,11,8);
   hand.finish();arms.push({shoulder,elbow});
  }
- return {legs,arms};
+ return {legs,arms,spine};
 }

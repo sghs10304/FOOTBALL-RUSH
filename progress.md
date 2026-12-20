@@ -38,3 +38,9 @@ v0.3.2 – Sprint touch and turn review
 - Played local Chromium with Playwright keyboard input and fixed 50 ms intervals using Three r180 and SwiftShader. Production browser WebGL disabled. Reference video stalled. Nexon developer notes on sprint separation: https://fconline.nexon.com/news/play/view?n4ArticleSN=21
 - Hold Shift+Right for 1.5 s, then Shift+Left for 1.25 s, then release. Review at 2.0 s: old ball trails the turned runner, new ball leads to the left. Plant foot still slides. No measured FC Online parity.
 - Ball radius reduced from .22 to .155 m for broadcast readability. Check goal margins and lofted passes during subsequent play reviews.
+
+v0.4.0 – Run & Cut
+- Original short or long push, acceleration, and free-ball recovery. Reference for the input distinction only: https://www.playrematch.com/post/patch-7-notes-1-202-000
+- Ankle and spine pivots, two-bone running gait, close camera, three-gate timed run.
+- Chromium keyboard playback using local Three r180, SwiftShader and fixed steps. Matched-camera comparison with 0.3.2, sprint push, turn, short touch, and stop. Corrected the first recovery touch and 45-degree turns after watching the first attempts.
+- Completed the three gates and scored at 5.03 seconds of simulation time. 29 tests passed. Real-time Chromebook performance, native game feel and production CDN rendering remain unverified.

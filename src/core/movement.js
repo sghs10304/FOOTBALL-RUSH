@@ -1,6 +1,8 @@
 import {FIELD,PLAYER,clamp} from './config.js';
 
 export function move(p,mx,mz,sprint,dt,close=false){
+ for(const k of ['burst','pushCooldown','pushBuffer','pushPose'])p[k]=Math.max(0,(p[k]||0)-dt);
+ p.dribble=false;
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
  p.inputX=mx;p.inputZ=mz;
@@ -12,20 +14,22 @@ export function move(p,mx,mz,sprint,dt,close=false){
  const speed=Math.hypot(p.vx,p.vz);
  const alignment=moving&&speed>.1?(p.vx*mx+p.vz*mz)/(speed*Math.min(1,length)):1;
  const reverse=alignment<-.45&&speed>1;
- const cap=p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
+ const cap=p.burst>0&&moving?(p.sprinting&&!p.close?10.8:7.6):p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
  // Brake as a vector. Diagonal input has the same acceleration budget as axial input.
  const brake=!moving||alignment<.36||speed>cap+.1;
- const acc=brake?PLAYER.braking+(reverse?6:0):PLAYER.acceleration;
+ const acc=p.burst>0&&moving?42:brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
  const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
  const f=Math.min(1,dt*acc*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
  p.vx+=dx*f;p.vz+=dz*f;
- if(brake&&!p.brake)p.touch=Math.min(p.touch,.035);
+ if((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst))p.touch=Math.min(p.touch,.035);
+ p.wasSprinting=p.sprinting;
  p.brake=brake?Math.min(1,speed/6):0;
  p.turn=0;
  if(moving){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
-  const rate=(p.close?19:16)-Math.min(9,speed*1.08);
+  if(Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
+  const rate=p.burst>0?21:(p.close?21:17)-Math.min(8,speed);
   p.turn=clamp(angle,-rate*dt,rate*dt);
   p.yaw+=p.turn;
  }
@@ -39,11 +43,11 @@ export function move(p,mx,mz,sprint,dt,close=false){
 // A cut uses several short contacts around the plant foot.
 export function contact(p,b,settle){
  const speed=Math.hypot(p.vx,p.vz);
- const cutting=p.brake>0||Math.abs(p.turn)>.025;
+ const cutting=(b.ownerId!==p.id&&speed>5)||p.brake>0||Math.abs(p.turn)>.025;
  const long=p.sprinting&&!p.close;
- const period=cutting?.083:p.close?.15:long?.35:.25;
+ const period=cutting?.083:speed<4&&!p.close?.133:p.close?.15:long?25/60:.25;
  const running=Math.hypot(p.inputX,p.inputZ)>.05;
- const lead=cutting?.49:p.close?(p.sprinting?.58:.46):long?.68:.65;
+ const lead=cutting?.49:p.close?(p.sprinting?.58:.46):long?.76:.65;
  const cap=p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):(p.close?4.15:PLAYER.speed);
  const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
  const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
@@ -53,15 +57,35 @@ export function contact(p,b,settle){
  const x=p.x-b.x+Math.sin(angle)*lead+fz*side;
  const z=p.z-b.z+Math.cos(angle)*lead-fx*side;
  const ax=p.inputX*cap-p.vx,az=p.inputZ*cap-p.vz;
- const ramp=Math.hypot(ax,az)/(period*(cutting?29:18));
+ const ramp=Math.hypot(ax,az)/(period*(cutting?32:24));
  const avg=ramp>1?.5/ramp:1-.5*ramp;
- const drag=long&&!cutting?2.2:1.2;
- const gain=drag/Math.expm1(drag*period)+drag;
+ const drag=long&&!cutting?1.85:1.2;
+ const gain=(drag/Math.expm1(drag*period)+drag)*(1+drag/120);
  const vx=moving?(x+(p.vx+ax*avg)*period)*gain:0;
  const vz=moving?(z+(p.vz+az*avg)*period)*gain:0;
  const scale=Math.min(1,(long?14:10)/Math.max(.01,Math.hypot(vx,vz)));
  const absorb=settle?.96:.97;
  b.vx+=(vx*scale-b.vx)*absorb;b.vz+=(vz*scale-b.vz)*absorb;b.spin*=.22;
  b.touchDrag=drag;p.touch=period-1e-8;
- if(moving){p.foot=long&&!cutting?1:p.foot===1?-1:1;p.stride=period;p.steps=long&&!cutting?2:1;}
+ if(moving){p.foot=long&&!cutting?1:p.foot===1?-1:1;p.stride=period;p.steps=long&&!cutting?2:1;p.dribble=true;}
+}
+
+// One push per press. A heavy touch frees the ball, so the runner can miss it.
+export function pushBall(s,p,input){
+ const b=s.ball;
+ if(!p.pushBuffer||p.pushCooldown>0||s.action||input.action||s.controlLock>0)return;
+ const distance=Math.hypot(p.x-b.x,p.z-b.z);
+ if(distance>1.18||b.y>.42||p.stamina<10||b.ownerId!==p.id)return;
+ const long=p.sprinting&&!p.close;
+ const aim=Math.hypot(p.inputX,p.inputZ)>.1?Math.atan2(p.inputX,p.inputZ):p.yaw;
+ const x=Math.sin(aim),z=Math.cos(aim);
+ const forward=Math.max(0,p.vx*x+p.vz*z);
+ const speed=long?11.4+.30*forward:6.6+.63*forward;
+ b.vx=x*speed;b.vz=z*speed;b.vy=0;b.spin=0;
+ b.controlled=false;b.ownerId=null;
+ p.dribble=false;p.pushBuffer=0;p.pushPose=.24;p.pushCooldown=long?.82:.52;
+ p.stamina-=long?10:4;
+ p.burst=long?.46:.24;
+ p.touch=s.controlLock=long?.32:.2;
+ s.status='push';
 }

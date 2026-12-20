@@ -1,11 +1,12 @@
-import {move,contact} from './movement.js';
+import {newRun,checkCourse} from './course.js';
+import {move,contact,pushBall} from './movement.js';
 import {passPlan,shotPlan} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-8,z:1},{id:11,x:8,z:0}];
-const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,turn:0,brake:0,sprinting:false,close:false});
+const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,burst:0,pushCooldown:0,pushPose:0,pushBuffer:0,turn:0,brake:0,sprinting:false,close:false});
 export function activePlayer(s){return s.players.find(p=>p.id===s.activeId)||s.players[0];}
 export function createState(){return {tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};}
-export function resetPositions(s){const f=createState();for(const k of ['players','activeId','ball','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
+export function resetPositions(s){const f=createState();if(s.course)s.course=newRun();for(const k of ['players','activeId','ball','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 function passReceiver(s,p,aim,through){const fx=Math.sin(aim),fz=Math.cos(aim);return s.players.filter(q=>q.id!==p.id).sort((a,b)=>rank(b)-rank(a))[0];
@@ -51,7 +52,10 @@ function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001
  if(b.z<-line-FIELD.goalDepth){b.z=-line-FIELD.goalDepth;b.vz*=-.5;}
 }
 export function step(s,input={},dt=STEP){
- s.tick++;s.elapsed+=dt;if(input.reset){resetPositions(s);return;}
+ s.tick++;s.elapsed+=dt;
+ if(input.course){s.course=s.course?null:newRun();resetPositions(s);return;}
+ if(input.reset){resetPositions(s);return;}
+ if(s.course?.finished)return;
  if(s.goalTimer>0){s.goalTimer=Math.max(0,s.goalTimer-dt);if(!s.goalTimer)resetPositions(s);return;}
  s.controlLock=Math.max(0,s.controlLock-dt);
  if(input.switch&&!s.lastSwitch&&!s.action){const next=nearest(s,s.activeId);if(next){s.activeId=next.id;s.passTarget=null;s.meet=null;}}
@@ -74,10 +78,15 @@ export function step(s,input={},dt=STEP){
  if(owner&&(dist(owner,b)>1.9||b.y>.65)){b.ownerId=null;b.controlled=false;}
  if(s.controlLock===0){const candidate=s.players.filter(q=>dist(q,b)<PLAYER.controlRadius).sort((a,b2)=>dist(a,b)-dist(b2,b))[0];if(candidate){const previousOwner=b.ownerId,wasPass=s.passTarget!==null;touchBall(s,candidate,candidate.id===p.id?input:{});if(b.ownerId===candidate.id&&previousOwner!==candidate.id&&candidate.id!==s.activeId&&wasPass&&!s.action)s.activeId=candidate.id;}}
  p=activePlayer(s);
+ if(input.push&&!s.lastPush&&!s.action&&!input.action)p.pushBuffer=.16;
+ s.lastPush=!!input.push;
+ pushBall(s,p,input);
  const button=input.action||(input.charge?'shoot':null);
- if(button){if(!s.action){if(b.ownerId===p.id||dist(p,b)<1.25){s.action=button;s.modifier=input.modifier||null;s.charge=0;}}if(s.action===button){s.modifier=input.modifier||s.modifier;s.charge=clamp(s.charge+dt*(button==='shoot'?1.35:2.15),0,1);}}
+ if(button&&s.controlLock===0){if(!s.action){if(b.ownerId===p.id||dist(p,b)<1.25){s.action=button;s.modifier=input.modifier||null;s.charge=0;}}if(s.action===button){s.modifier=input.modifier||s.modifier;s.charge=clamp(s.charge+dt*(button==='shoot'?1.35:2.15),0,1);}}
  else if(s.action){release(s,p,input);s.charge=0;s.action=null;s.modifier=null;}
+ const oldZ=b.z;
  simulateBall(s,dt);
+ checkCourse(s,p,oldZ,dt);
  if(s.status!=='goal'){if(s.controlLock===0)s.status=b.controlled?'dribble':'ready';}
 }
-export function snapshot(s){const round=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='number'?Math.round(v*1000)/1000:v]));return {coordinateSystem:'x down on screen, y up, negative z screen-right attack',activeId:s.activeId,players:s.players.map(round),player:round(activePlayer(s)),ball:round(s.ball),score:s.score,attempts:s.attempts,passes:s.passes,charge:s.charge,status:s.status,tick:s.tick,goalTimer:s.goalTimer};}
+export function snapshot(s){const round=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='number'?Math.round(v*1000)/1000:v]));return {coordinateSystem:'x down on screen, y up, negative z screen-right attack',activeId:s.activeId,course:s.course,players:s.players.map(round),player:round(activePlayer(s)),ball:round(s.ball),score:s.score,attempts:s.attempts,passes:s.passes,charge:s.charge,status:s.status,tick:s.tick,goalTimer:s.goalTimer};}
