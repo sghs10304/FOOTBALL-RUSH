@@ -2,7 +2,8 @@ import * as T from 'three';
 import {aimedKick} from '../core/simulation.js';
 
 export function buildAim(scene,canvas){
- const meter=document.getElementById('meter'),fill=meter.querySelector('i');
+ const meter=document.getElementById('meter');
+ const fill=meter?.querySelector('.kick-track i'),label=document.getElementById('kick-label');
  const screen=new T.Vector3();
  const ink=new T.MeshBasicMaterial({color:0xe6ff96,transparent:true,opacity:.9,depthWrite:false});
  const pointer=new T.Group();
@@ -14,7 +15,8 @@ export function buildAim(scene,canvas){
  target.rotation.x=-Math.PI/2;scene.add(target);
  return (s,p,camera)=>{
   const visible=!!s.action;
-  pointer.visible=visible;target.visible=false;meter.hidden=!visible;
+  pointer.visible=visible;target.visible=false;
+  if(meter)meter.hidden=!visible||!fill;
   if(!visible)return;
   const plan=aimedKick(s,p),power=s.charge;
   const receiver=s.players.find(q=>q.id===plan.receiver);
@@ -27,6 +29,7 @@ export function buildAim(scene,canvas){
   pointer.rotation.y=plan.aim;
   stem.scale.z=length;stem.position.z=.25+length/2;tip.position.z=.44+length;
   ink.color.setHex(power>=1?0xff573f:receiver?0x80faff:0xe6ff96);
+  if(!fill)return;
   screen.set(p.x,2.1,p.z).project(camera);
   meter.style.left=Math.max(49,Math.min(canvas.clientWidth-49,(screen.x+1)*canvas.clientWidth/2))+'px';
   meter.style.top=Math.max(42,(1-screen.y)*canvas.clientHeight/2)+'px';
@@ -35,6 +38,6 @@ export function buildAim(scene,canvas){
   fill.style.transform='scaleX('+power+')';
   const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
-  document.getElementById('kick-label').textContent=power>=1?'오버파워':name+(receiver?' · '+receiver.id:'');
+  if(label)label.textContent=power>=1?'오버파워':name+(receiver?' · '+receiver.id:'');
  };
 }

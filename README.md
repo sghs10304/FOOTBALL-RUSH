@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.5.1.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.5.2.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -26,12 +26,12 @@ Arrow keys: screen-relative movement (attack right). E/Shift: sprint. Space + ar
 
 No player assets are taken from existing games. This is an original training-ground prototype, not a full football match. No live server or accounts yet.
 
-## Run & Cut (v0.5.1)
+## Run & Cut (v0.5.2)
 
 - Tap C with a direction to push the ball. E/Shift + C pushes further and consumes more stamina. Space keeps it short. The ball travels independently, so commit to the chase before cutting.
 - V toggles between broadcast and a closer sideline view. Direction keys remain screen-relative.
 - T starts or exits the time trial. Dribble through each lime gate towards the right goal and score. R retries. The best time lasts until the page reloads.
 
-## Aiming (v0.5.1)
+## Aiming (v0.5.2)
 
 The broadcast camera follows play on a 56 × 34 m pitch. Hold D, S, W or A to maintain your current velocity while aiming. Use the arrows to change the kick direction, then release. The continuous bar with faint quarter marks fills in 0.90 s. The last segment is risky. Filling it completely removes assistance and sends the ball high. A cyan ring marks the intended receiver. An empty lane permits a pass into space.
