@@ -1,12 +1,12 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.1.0.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.2.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
 The frontend is static and can be served from GitHub Pages root. Three.js is loaded at a pinned version from jsDelivr; an internet connection and WebGL 2 are required.
 
 ## Play
-WASD or arrows: movement. Shift: sprint. Space: hold to charge, release to shoot. C + Space: lob (hold C at release). Q/E or drag: aim camera. R: reset to kickoff without clearing stats. F: fullscreen. Touch controls available on touch devices.
+Arrow keys: screen-relative movement (attack right). E/Shift: sprint. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+D: curved shot. Q+D: chip shot. Tap Q: switch player; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
@@ -18,7 +18,7 @@ WASD or arrows: movement. Shift: sprint. Space: hold to charge, release to shoot
 
 ## Roadmap
 1. Training ground prototype: ball control, shooting, sprint, camera, score, graphics options.
-2. Multiplayer vertical slice: authoritative game server, input sequencing, reconciliation, snapshots, interpolation, latency tests.
+2. Team-versus-team multiplayer vertical slice (one human controls their entire team per Chromebook): authoritative game server, input sequencing, reconciliation, snapshots, interpolation, latency tests. Start with 3-a-side.
 3. Rules, passing, opponent/keeper AI, small-sided matches.
 4. Presentation and performance on actual low-end devices.
 5. Player roster, earned progression and deterministic upgrades.

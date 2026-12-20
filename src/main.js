@@ -1,11 +1,11 @@
-import {createState,step,snapshot} from './core/simulation.js';
+import {createState,step,snapshot,activePlayer} from './core/simulation.js';
 import {STEP} from './core/config.js';
 import {createControls} from './input/controls.js';
 const $=id=>document.getElementById(id),canvas=$('game'),state=createState(),controls=createControls(canvas);
 let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
 const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),power:$('power-fill'),powerText:$('power-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
 const pad=n=>String(n).padStart(2,'0');
-function hud(){ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=state.player.stamina+'%';ui.staminaText.textContent=Math.round(state.player.stamina);ui.power.style.width=state.charge*100+'%';ui.powerText.textContent=Math.round(state.charge*100)+'%';ui.possession.textContent=state.ball.controlled?'공 소유 중 · SPACE로 충전':'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'좋은 슛! 잠시 후 재개됩니다':state.charge>.05?'키를 놓아 슛!':state.ball.controlled?'골대 방향으로 조준하고 슛':'공에 가까이 다가가세요';ui.goal.classList.toggle('show',state.status==='goal');}
+function hud(){const p=activePlayer(state);ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);ui.power.style.width=state.charge*100+'%';ui.powerText.textContent=Math.round(state.charge*100)+'%';$('player-number').textContent=pad(p.id);$('player-name').textContent='RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=state.ball.ownerId===p.id?'공 소유 중 · D 슛 / S 패스':'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.charge>.05?'키를 놓아 킥!':state.status==='pass'?'패스 · 수신 선수 자동 선택':state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'Q 선수 전환 · 공을 따라가세요';ui.goal.classList.toggle('show',state.status==='goal');}
 function update(dt){if(active)step(state,controls.read(dt),dt);}
 function render(dt){view?.render(state,controls.yaw,dt);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}

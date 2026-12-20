@@ -3,15 +3,15 @@ const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78,flatShading:true}
 const box=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,12,8),cylinder=new T.CylinderGeometry(.5,.5,1,10);
 function part(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 function pivot(parent,x,y,z){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
-function jerseyNumber(){const c=document.createElement('canvas');c.width=64;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#15bca2';ctx.fillRect(0,0,64,64);ctx.fillStyle='#effff5';ctx.font='bold 49px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('7',32,34);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
-export function buildPlayer(scene){
+function jerseyNumber(number){const c=document.createElement('canvas');c.width=64;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#15bca2';ctx.fillRect(0,0,64,64);ctx.fillStyle='#effff5';ctx.font='bold 49px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(number),32,34);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+export function buildPlayer(scene,number=7){
  const root=new T.Group();scene.add(root);const body=pivot(root,0,0,0);
  const skin=mat(0xc99267),shirt=mat(0x14b9a1),dark=mat(0x142b38),accent=mat(0xd3fc8a),hair=mat(0x252329),boot=mat(0xf2f6e7);
  const torso=part(body,new T.CylinderGeometry(.32,.24,.60,8),shirt,0,1.18,0,1,.98,.76);
  part(body,box,dark,0,.84,0,.48,.23,.31);part(body,cylinder,skin,0,1.52,0,.16,.14,.16);
  part(body,sphere,skin,0,1.72,0,.20,.245,.20);part(body,sphere,hair,0,1.82,-.025,.205,.155,.205);
  part(body,box,accent,0,1.43,0,.35,.05,.24);
- const plaque=new T.Mesh(new T.PlaneGeometry(.35,.35),new T.MeshBasicMaterial({map:jerseyNumber()}));plaque.position.set(0,1.24,-.226);plaque.rotation.y=Math.PI;body.add(plaque);
+ const plaque=new T.Mesh(new T.PlaneGeometry(.35,.35),new T.MeshBasicMaterial({map:jerseyNumber(number)}));plaque.position.set(0,1.24,-.226);plaque.rotation.y=Math.PI;body.add(plaque);
  const legs=[],arms=[];
  for(const side of [-1,1]){
   const hip=pivot(body,side*.135,.78,0),knee=pivot(hip,0,-.36,0);
