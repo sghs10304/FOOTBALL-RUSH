@@ -1,0 +1,17 @@
+import {createState,step,snapshot} from './core/simulation.js';
+import {STEP} from './core/config.js';
+import {createControls} from './input/controls.js';
+const $=id=>document.getElementById(id),canvas=$('game'),state=createState(),controls=createControls(canvas);
+let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
+const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),power:$('power-fill'),powerText:$('power-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
+const pad=n=>String(n).padStart(2,'0');
+function hud(){ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=state.player.stamina+'%';ui.staminaText.textContent=Math.round(state.player.stamina);ui.power.style.width=state.charge*100+'%';ui.powerText.textContent=Math.round(state.charge*100)+'%';ui.possession.textContent=state.ball.controlled?'공 소유 중 · SPACE로 충전':'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'좋은 슛! 잠시 후 재개됩니다':state.charge>.05?'키를 놓아 슛!':state.ball.controlled?'골대 방향으로 조준하고 슛':'공에 가까이 다가가세요';ui.goal.classList.toggle('show',state.status==='goal');}
+function update(dt){if(active)step(state,controls.read(dt),dt);}
+function render(dt){view?.render(state,controls.yaw,dt);hud();}
+function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}
+ frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}
+window.render_game_to_text=()=>JSON.stringify({...snapshot(state),mode:active?'training':'menu',cameraYaw:controls.yaw,graphics:view?.stats()||null});
+window.advanceTime=ms=>{manual=true;for(let i=0;i<Math.max(1,Math.round(ms*60/1000));i++)update(STEP);render(STEP);};
+function start(){if(!view)return;active=true;manual=false;acc=0;$('intro').classList.add('hidden');$('start-btn').blur();canvas.focus();}
+$('start-btn').addEventListener('click',start);$('help').addEventListener('click',()=>{active=false;controls.clear();$('start-btn').textContent='연습 계속하기 →';$('intro').classList.remove('hidden');});$('reset').addEventListener('click',()=>{controls.reset();$('reset').blur();});$('quality').addEventListener('change',e=>{view?.quality(e.target.value);e.target.blur();});
+(async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);$('start-btn').disabled=false;$('start-btn').textContent='연습 시작하기 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();
