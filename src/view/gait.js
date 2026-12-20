@@ -60,7 +60,7 @@ export function poseRunner(m,p,dt){
   arm.elbow.rotation.x=-.26-effort*(.91-.23*swing);
  }
  if(p.kick>0){
-  const strike=Math.sin(sat(p.kick/.34)*Math.PI);
+  const strike=Math.sin(sat(p.kick/.34)*2.45);
   const leg=m.legs[1];
   leg.hip.rotation.x=mix(leg.hip.rotation.x,-1.28,strike);
   leg.knee.rotation.x=mix(leg.knee.rotation.x,.22,strike);

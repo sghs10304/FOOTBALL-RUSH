@@ -1,12 +1,14 @@
+import {keeper,defend} from './keeper.js';
+import {sendRunner,runForward,scoop} from './skills.js';
 import {newRun,checkCourse} from './course.js';
 import {move,contact,pushBall} from './movement.js';
-import {passReceiver,passPlan,shotPlan,chargeTime} from './kicks.js';
+import {passReceiver,passPlan,shotPlan,chargeTime,perfect} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-6,z:1},{id:11,x:6,z:0}];
 const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,burst:0,pushCooldown:0,pushPose:0,pushBuffer:0,turn:0,brake:0,sprinting:false,close:false});
 export function activePlayer(s){return s.players.find(p=>p.id===s.activeId)||s.players[0];}
-export function createState(){return {tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,kickAim:Math.PI,kickEvent:null,missTimer:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};}
-export function resetPositions(s){const f=createState();if(s.course)s.course=newRun();for(const k of ['players','activeId','ball','kickAim','kickEvent','missTimer','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
+export function createState({goalkeeper=true}={}){return {keeper:goalkeeper?keeper():null,saves:0,cancelHeld:false,passHeld:false,tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,kickAim:Math.PI,kickEvent:null,missTimer:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};}
+export function resetPositions(s){const f=createState({goalkeeper:!!s.keeper});if(s.course)s.course=newRun();for(const k of ['keeper','cancelHeld','passHeld','players','activeId','ball','kickAim','kickEvent','missTimer','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 export function aimedKick(s,p=activePlayer(s)){
@@ -25,7 +27,7 @@ function release(s,p){
    s.meet={x:plan.x,z:plan.z,until:s.tick+150,held:s.kickAim};
   }
  }else{s.attempts++;s.lastShot=plan.speed;}
- s.kickEvent={tick:s.tick,pass,power:s.charge,id:p.id};p.kickDir=plan.aim;
+ s.kickEvent={tick:s.tick,pass,perfect:!pass&&s.modifier!=='chip'&&perfect(s.charge),power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};p.kickDir=plan.aim;
  const {aim,speed,loft,spin}=plan;
  // The kick only changes velocity. Never relocate the ball to an arbitrary point.
  b.vx=Math.sin(aim)*speed;b.vz=Math.cos(aim)*speed;b.vy=loft;b.spin=spin;b.ownerId=null;b.controlled=false;
@@ -45,13 +47,33 @@ function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001
  b.vx*=drag;b.vz*=drag;if(!ground)b.vy-=BALL.gravity*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
  if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
  const line=FIELD.length/2,goal=Math.abs(b.x)<FIELD.goalWidth/2-BALL.radius&&b.y<FIELD.goalHeight-BALL.radius;
- if(wasZ>=-line&&b.z<-line&&goal){s.score++;s.goalTimer=1.55;s.status='goal';b.vx=0;b.vz=0;b.vy=0;b.ownerId=null;b.controlled=false;return;}
+ if(wasZ>=-line&&b.z<-line&&goal){s.score++;s.goalTimer=2.1;s.status='goal';b.vx*=.28;b.vz*=.6;b.vy=Math.min(1,b.vy);b.ownerId=null;b.controlled=false;return;}
  if(b.y>FIELD.goalHeight-BALL.radius&&(Math.abs(b.z)>line-BALL.radius||Math.abs(b.x)>FIELD.width/2-BALL.radius)){
   s.missTimer=.78;s.status='out';return;
  }
  if(Math.abs(b.x)>FIELD.width/2-BALL.radius){b.x=clamp(b.x,-FIELD.width/2+BALL.radius,FIELD.width/2-BALL.radius);b.vx*=-.65;}
  if(Math.abs(b.z)>line-BALL.radius&&!(goal&&b.z<0)){b.z=clamp(b.z,-line+BALL.radius,line-BALL.radius);b.vz*=-.65;}
  if(b.z<-line-FIELD.goalDepth){b.z=-line-FIELD.goalDepth;b.vz*=-.5;}
+}
+function goalFollowThrough(s,dt){
+ const b=s.ball,back=-FIELD.length/2-FIELD.goalDepth+BALL.radius;
+ const side=FIELD.goalWidth/2-BALL.radius;
+ b.vy-=BALL.gravity*dt;
+ b.y=clamp(b.y+b.vy*dt,BALL.radius,FIELD.goalHeight-BALL.radius);
+ if(b.y===BALL.radius)b.vy=Math.abs(b.vy)>.8?-b.vy*.32:0;
+ b.z+=b.vz*dt;
+ if(b.z<back){b.z=back;b.vz=Math.min(2,-b.vz*.14);}
+ b.x=clamp(b.x+b.vx*dt,-side,side);
+ if(Math.abs(b.x)===side)b.vx*=-.15;
+ b.vx*=Math.exp(-dt*3);
+ if(b.vz>0)b.vz*=Math.exp(-dt*3);
+ for(const p of s.players)move(p,0,0,false,dt);
+ if(s.keeper){
+  const k=s.keeper;
+  k.vx=0;k.recovery=Math.max(0,k.recovery-dt);
+  k.reach=Math.min(k.reach,k.recovery*2.4);
+  if(!k.recovery)k.dive=0;
+ }
 }
 export function step(s,input={},dt=STEP){
  s.tick++;s.elapsed+=dt;
@@ -65,11 +87,27 @@ export function step(s,input={},dt=STEP){
   if(!s.missTimer)resetPositions(s);
   return;
  }
- if(s.goalTimer>0){s.goalTimer=Math.max(0,s.goalTimer-dt);if(!s.goalTimer)resetPositions(s);return;}
+ if(s.goalTimer>0){goalFollowThrough(s,dt);s.goalTimer=Math.max(0,s.goalTimer-dt);if(!s.goalTimer)resetPositions(s);return;}
  s.controlLock=Math.max(0,s.controlLock-dt);
- if(input.switch&&!s.lastSwitch&&!s.action){const next=nearest(s,s.activeId);if(next){s.activeId=next.id;s.passTarget=null;s.meet=null;}}
- s.lastSwitch=!!input.switch;
+ const passDown=input.passDown||input.action==='pass';
+ const pressed=(passDown&&!s.passHeld)||input.passTap;
+ s.passHeld=!!passDown;
+ if(s.cancelHeld){
+  if(!input.action&&!passDown)s.cancelHeld=false;
+  else input={...input,action:null,charge:false,push:false};
+ }
  let p=activePlayer(s),mx=clamp(input.x||0,-1,1),mz=clamp(input.z||0,-1,1);
+ const hasBall=s.ball.ownerId===p.id||(!s.controlLock&&s.ball.ownerId==null&&dist(p,s.ball)<1.25&&s.ball.y<.48);
+ if(pressed&&s.action==='shoot'){
+  scoop(s,p,input);input={...input,action:null,charge:false,push:false};
+ }else if(!hasBall&&!s.action&&(pressed||(input.switch&&!s.lastSwitch))){
+  const next=nearest(s,s.activeId);
+  if(next){s.activeId=next.id;p=next;s.passTarget=null;s.meet=null;}
+  s.cancelHeld=true;input={...input,action:null};
+ }
+ s.lastSwitch=!!input.switch;
+ if(input.run&&hasBall&&!s.action)sendRunner(s,p,mx,mz);
+ p.run=null;
  // Receiver meets the incoming pass if the user hasn't given movement input.
  if(s.meet && s.tick>s.meet.until){s.meet=null;s.passTarget=null;}
  if(s.meet&&s.meet.held!=null){
@@ -91,10 +129,14 @@ export function step(s,input={},dt=STEP){
   else if(!s.action)s.kickAim=p.yaw;
   else if(!button&&Number.isFinite(input.aim)&&!input.stickyAim)s.kickAim=input.aim;
  }
- move(p,mx,mz,input.sprint,dt,input.close,!!winding);
+ if(p.scoop>0){
+  p.scoop=Math.max(0,p.scoop-dt);
+  move(p,Math.sin(p.scoopAngle),Math.cos(p.scoopAngle),false,dt,true);
+ }else move(p,mx,mz,input.sprint,dt,input.close,!!winding);
  // Other players offer predictable passing lanes, with bounded positional support.
  for(const q of s.players){
   if(q.id===p.id)continue;
+  if(runForward(q,s.tick,dt,move))continue;
   const anchor=START.find(a=>a.id===q.id);
   const targetX=clamp(anchor.x+p.x*.25,-FIELD.width/2+2,FIELD.width/2-2);
   const targetZ=clamp(p.z+anchor.z-5+Math.min(0,p.vz)*.32,-FIELD.length/2+3,FIELD.length/2-3);
@@ -132,6 +174,7 @@ export function step(s,input={},dt=STEP){
  }else if(s.action){
   release(s,p);s.charge=0;s.action=null;s.modifier=null;
  }
+ defend(s,dt);
  const oldZ=b.z;
  simulateBall(s,dt);
  checkCourse(s,p,oldZ,dt);
@@ -140,4 +183,4 @@ export function step(s,input={},dt=STEP){
    else if(s.status!=='shot'||Math.hypot(b.vx,b.vz)<4||s.tick-s.kickEvent.tick>135)s.status='ready';
   }}
 }
-export function snapshot(s){const round=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='number'?Math.round(v*1000)/1000:v]));return {coordinateSystem:'x down on screen, y up, negative z screen-right attack',activeId:s.activeId,course:s.course,players:s.players.map(round),player:round(activePlayer(s)),ball:round(s.ball),score:s.score,attempts:s.attempts,passes:s.passes,charge:s.charge,kickAim:s.kickAim,action:s.action,status:s.status,tick:s.tick,goalTimer:s.goalTimer};}
+export function snapshot(s){const round=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='number'?Math.round(v*1000)/1000:v]));return {coordinateSystem:'x down on screen, y up, negative z screen-right attack',keeper:s.keeper,saves:s.saves,activeId:s.activeId,course:s.course,players:s.players.map(round),player:round(activePlayer(s)),ball:round(s.ball),score:s.score,attempts:s.attempts,passes:s.passes,charge:s.charge,kickAim:s.kickAim,action:s.action,status:s.status,tick:s.tick,goalTimer:s.goalTimer};}

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {step,createState} from '../src/core/simulation.js';
 import {modifierFor} from '../src/input/controls.js';
 
-function play(action,modifier,frames=20,side=0){
- const s=createState();
+function play(action,modifier,frames=20,side=0,goalkeeper=true){
+ const s=createState({goalkeeper});
  s.players[0].x=s.ball.x=side;
  for(let i=0;i<frames;i++)step(s,{action,modifier});
  step(s,{aim:Math.PI});
@@ -36,7 +36,7 @@ for(const [action,modifier] of [['pass'],['pass','drive'],['through'],['through'
  });
 }
 test('curved shots from opposite wings bend in opposite directions',()=>{
- const a=play('shoot','curve',40,-6),b=play('shoot','curve',40,6);
+ const a=play('shoot','curve',40,-6,false),b=play('shoot','curve',40,6,false);
  assert(a.ball.spin*b.ball.spin<0);
  for(let i=0;i<150;i++){step(a);step(b);}
  assert.equal(a.score,1);assert.equal(b.score,1);

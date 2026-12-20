@@ -14,7 +14,7 @@ export function kickAudio(){
  function play(event){
   if(!audio||!event||event===last)return;
   last=event;
-  const t=audio.currentTime,volume=(event.pass?.11:.24)*(.5+event.power*.65);
+  const t=audio.currentTime,volume=(event.pass?.11:event.perfect?.4:.24)*(.5+event.power*.65);
   const bass=audio.createOscillator(),hit=audio.createBufferSource(),filter=audio.createBiquadFilter();
   function envelope(source,peak,end){
    const gain=audio.createGain();
@@ -29,5 +29,20 @@ export function kickAudio(){
   hit.buffer=noise;filter.type='bandpass';filter.frequency.value=1450+1050*event.power;
   hit.connect(filter);envelope(filter,volume*1.7,.085);hit.start(t);
  }
- return {enable,play};
+ function cheer(){
+  if(!audio)return;
+  const t=audio.currentTime;
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  src.buffer=noise;src.loop=true;filter.type='bandpass';
+  filter.frequency.setValueAtTime(620,t);filter.frequency.linearRampToValueAtTime(1180,t+.45);
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.19,t+.17);
+  gain.gain.exponentialRampToValueAtTime(.001,t+1.95);
+  src.connect(filter).connect(gain).connect(audio.destination);src.start(t);src.stop(t+2);
+  for(const [i,f] of [392,494,587,784].entries()){
+   const note=audio.createOscillator(),g=audio.createGain(),at=t+i*.085;
+   note.frequency.value=f;g.gain.setValueAtTime(.07,at);g.gain.exponentialRampToValueAtTime(.0001,at+.58);
+   note.connect(g).connect(audio.destination);note.start(at);note.stop(at+.6);
+  }
+ }
+ return {enable,play,cheer};
 }

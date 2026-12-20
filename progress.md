@@ -59,3 +59,7 @@ v0.5.2 – Kick rendering hotfix
 - Reproduced the charging freeze in Chromium by serving the 0.5.0 aim module with the 0.5.1 page. The old renderer tried to style missing segments, throwing on each frame of S or D. This is a reproduction, not a confirmed cache inspection on the affected device.
 - Versioned the entry, stylesheet and module graph. A missing power meter no longer interrupts drawing.
 - Repeated real-time S/D/S/D keyboard runs under simulated stale cache and missing meter, no page errors. Local Chromium with SwiftShader and Three r180. 43 node tests passed.
+
+## v0.6.0 — Night training
+- Configurable shared player rig, bright stadium and procedural skyline, contextual S, Q runs, timed power shots, scoop turn and keeper with rebounds. Goal camera, sound and scoring callouts.
+- 50 Node tests passed. Local Chromium keyboard checks with Three r180 and SwiftShader covered sprint to corner power goal, S cancel, Q run, pass and switch, central save, brace and hat trick. Production CDN version and Chromebook hardware performance remain unverified.

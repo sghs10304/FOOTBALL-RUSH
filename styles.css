@@ -8,3 +8,18 @@
 #meter.hot{--ink:#ffbd3d}
 #meter.over{--ink:#ff5038}
 #meter.over #kick-label{color:#ffddbd}
+#meter.shot .kick-track:before{content:"";position:absolute;z-index:1;top:-2px;bottom:-2px;left:var(--zone);width:var(--window);background:#2aecff88;border-inline:1px solid #bbffff;box-sizing:border-box}
+#meter.perfect .kick-track i{background:#32eaff;box-shadow:0 0 10px cyan}
+#impact{position:absolute;inset:0;pointer-events:none;overflow:hidden;--accent:#f3ffb2;animation:contact .23s steps(4) both}
+#impact.power{--accent:#36faff}
+#impact:before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 11deg at var(--x) var(--y),transparent 0deg 5deg,var(--accent) 5.1deg 5.8deg,transparent 6deg 14deg,#fff 14.1deg 14.25deg);mask-image:radial-gradient(ellipse at var(--x) var(--y),transparent 38%,#000a 80%)}
+#impact:after{content:"";position:absolute;left:var(--x);top:var(--y);width:106px;height:84px;transform:translate(-50%,-50%);background:var(--accent);clip-path:polygon(0 28%,40% 41%,32% 3%,53% 36%,88% 0,62% 42%,100% 54%,57% 59%,79% 91%,49% 64%,23% 100%,37% 60%,0 65%);mask-image:radial-gradient(transparent 7%,black 29%)}
+#impact b{position:absolute;left:var(--x);top:var(--y);transform:translate(-20%,-270%) rotate(-10deg);color:white;font:italic 1000 26px Arial;text-shadow:3px 3px #071028,5px 5px #00bde6}
+@keyframes contact{0%,34%{opacity:1}100%{opacity:0}}
+.goal-banner{width:100%;isolation:isolate;top:26%}
+.goal-banner small{font-size:clamp(15px,2vw,26px);letter-spacing:1px}
+.goal-banner strong{display:block;line-height:1;letter-spacing:-.065em;font-size:clamp(48px,9vw,124px);text-shadow:4px 4px #101530,7px 7px #01c9dc}
+.goal-banner:before{content:"";position:absolute;z-index:-1;inset:-12% 0;transform:skewY(-3deg);background:linear-gradient(105deg,transparent 10%,#091332e8 34% 68%,transparent 91%)}
+.goal-banner.show{animation:score-in .44s cubic-bezier(.18,.88,.32,1.22)}
+@keyframes score-in{0%{transform:translate(-120%,-40%) scale(1.55)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){#impact{display:none}.goal-banner.show{animation:none}}

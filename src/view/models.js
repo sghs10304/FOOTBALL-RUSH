@@ -23,6 +23,19 @@ export function animatePlayer(model,p,dt,charge=0){
   model.legs[1].hip.rotation.x+=planted*.36;
   model.legs[1].knee.rotation.x+=planted*.68;
  }
+ if(p.id===1){
+  const reach=p.reach;
+  model.body.rotation.z=-p.dive*reach*1.08;
+  model.body.position.y+=.46*reach;
+  model.arms.forEach(({shoulder},i)=>shoulder.rotation.z=(i?1:-1)*(.65+reach*(i===(p.dive>0?1:0)?2.23:.16)));
+  model.spine.rotation.x=.24;
+ }
+ if(p.scoop>0){
+  const turn=Math.sin(Math.PI*p.scoop/.27);
+  model.spine.rotation.y+=turn*.72;
+  model.legs[1].hip.rotation.z+=turn*.56;
+  model.legs[1].hip.rotation.x-=turn*.81;
+ }
  if(p.kick>0)model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
  model.shadow.position.set(p.x,.032,p.z);model.ring.position.set(p.x,.036,p.z);
 }

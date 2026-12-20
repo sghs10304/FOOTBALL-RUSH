@@ -43,11 +43,11 @@ function sculpt(parent){
  }
  return {loft,oval,finish,print};
 }
-const ink=0x102637,teal=0x0ab39b,lime=0xcaff61,white=0xf5fff7;
+const ink=0x102637,lime=0xcaff61,white=0xf5fff7;
 const looks={
- 7:[0xad6749,0x291d20,0xff6845,1.035,1.025],
- 10:[0xe1a077,0x392523,0xf6fff4,.975,.965],
- 11:[0x744331,0x19161b,0xe3ff42,.95,1]
+ 7:[0xad6749,0x291d20,0xff6845],
+ 10:[0xe1a077,0x392523,0xf6fff4],
+ 11:[0x744331,0x19161b,0xe3ff42]
 };
 function portrait({loft,oval},id,skin,hair){
  loft(skin,[[1460,71,67,-14],[1550,56,58,-12],[1630,57,58,-5]]);
@@ -72,7 +72,7 @@ function portrait({loft,oval},id,skin,hair){
  }
 }
 
-function jersey(mesh,id){
+function jersey(mesh,id,teal){
  const {loft,oval}=mesh;
 
  loft(teal,[[974,172,115],[1000,174,116],[1021,162,110],[1045,169,113],[1120,153,104],[1210,160,108],[1325,202,127],[1390,214,128],[1450,207,104],[1480,173,88],[1513,79,70]],0,32);
@@ -99,18 +99,30 @@ function jersey(mesh,id){
 function joint(parent,x,y){
  const g=new T.Group();g.position.set(x,y,0);parent.add(g);return g;
 }
-export function makeKit(body,id){
- const [skin,hair,boot,width,height]=looks[id]||looks[7];
- body.scale.set(width,height,width);
+// Lengths are ratios of the base rig. Height stays fixed when proportions change.
+export const profiles={
+ 1:{heightCm:193,weightKg:88,armLength:1.09,legLength:1.06,face:11},
+ 7:{heightCm:186,weightKg:82,armLength:1,legLength:1.04,face:7},
+ 10:{heightCm:173,weightKg:69,armLength:.97,legLength:.96,face:10},
+ 11:{heightCm:181,weightKg:72,armLength:1.02,legLength:1.03,face:11}
+};
+export function makeKit(body,id,profile=profiles[id]||profiles[7]){
+ const {heightCm,weightKg,armLength,legLength,face}=profile;
+ const [skin,hair,boot]=looks[face]||looks[7];
+ const teal=id===1?0xff6423:0x0ab39b;
+ const width=Math.sqrt(weightKg/76*181/heightCm);
+ const offset=.91*(legLength-1);
+ body.scale.set(width,heightCm/(181+offset*100),width);
  const pelvis=sculpt(body);
  pelvis.loft(ink,[[857,176,109,-8],[933,184,127,-8],[995,154,102],[1030,137,91]]);
- pelvis.finish();
- const spine=joint(body,0,.98),chest=joint(spine,0,-.98);
+ pelvis.finish();body.children.at(-1).position.y=offset;
+ const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
  const torso=sculpt(chest);
- portrait(torso,id,skin,hair);jersey(torso,id);
+ portrait(torso,face,skin,hair);jersey(torso,id,teal);
  const legs=[],arms=[];
  for(const s of [-1,1]){
-  const hip=joint(body,s*.102,.91),knee=joint(hip,0,-.422);
+  const hip=joint(body,s*.102,.91+offset),knee=joint(hip,0,-.422);
+  hip.scale.y=legLength;
   const thigh=sculpt(hip),shin=sculpt(knee);
   thigh.loft(skin,[[-458,47,49,7],[-415,62,69,6],[-352,68,73],[-260,84,94],[-160,86,97]]);
   thigh.loft(ink,[[-248,93,103],[-193,96,113],[-93,103,124,-9],[5,98,113,-5],[44,79,92]]);
@@ -130,7 +142,7 @@ export function makeKit(body,id){
   for(let j=0;j<4;j++)shoe.oval(ink,0,-396-j*6,90+13*j,31,4,5,8);
   shoe.finish();legs.push({hip,knee,ankle});
   const shoulder=joint(chest,s*.217,1.404),elbow=joint(shoulder,0,-.294);
-  shoulder.rotation.z=s*.155;
+  shoulder.scale.y=armLength;shoulder.rotation.z=s*.155;
   const arm=sculpt(shoulder),hand=sculpt(elbow);
   arm.loft(skin,[[-329,37,41],[-286,45,46],[-218,54,62,3],[-139,57,61]]);
   arm.loft(teal,[[-183,67,77],[-90,72,85],[-19,76,88],[30,65,72],[57,39,50,-3,-s*14],[65,18,28,0,-s*32]]);
@@ -142,6 +154,7 @@ export function makeKit(body,id){
   hand.oval(skin,0,-291,0,28,57,43);
   hand.oval(skin,-s*17,-301,36,16,39,18);
   for(let j=0;j<4;j++)hand.oval(skin,-s*5,-335,24-16*j,17,32-j*2,11,8);
+  if(id===1)hand.oval(white,0,-345,0,86,139,74);
   hand.finish();arms.push({shoulder,elbow});
  }
  return {legs,arms,spine};

@@ -1,6 +1,8 @@
 import {BALL, FIELD, clamp} from './config.js';
 
-export const chargeTime=.90;
+export const chargeTime=50/60;
+export const powerMin=.66,powerMax=.74;
+export const perfect=power=>power>=powerMin-1e-8&&power<=powerMax+1e-8;
 
 // Only assist within the requested lane. Power breaks ties between near and far runners.
 export function passReceiver(s,p,aim,power){
@@ -40,10 +42,10 @@ export function passPlan(ball,receiver,action,modifier,power,direction=Math.PI){
 
 export function shotPlan(ball,aim,modifier,power){
  const curve=modifier==='curve',chip=modifier==='chip';
- const speed=(12+21*Math.max(.08,power))*(curve?.92:chip?.73:1);
+ const speed=perfect(power)&&!chip?34:(12+21*Math.max(.08,power))*(curve?.92:chip?.73:1);
  const distance=Math.max(.5,FIELD.length/2+ball.z);
  const side=Math.sign(ball.x)||1;
- const corner=Math.abs(Math.sin(aim))>.4?Math.sign(Math.sin(aim))*2.75:0;
+ const corner=perfect(power)&&Math.abs(Math.sin(aim))>.4?Math.sign(Math.sin(aim))*3.14:Math.abs(Math.sin(aim))>.4?Math.sign(Math.sin(aim))*2.75:0;
  const forward=Math.cos(aim)<-.4;
  const spin=curve?-side*.82:0;
  if(power>=1)return {aim,speed,loft:15,spin};

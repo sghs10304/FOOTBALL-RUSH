@@ -1,8 +1,11 @@
+import {perfect,powerMin,powerMax} from '../core/kicks.js';
 import * as T from 'three';
 import {aimedKick} from '../core/simulation.js';
 
 export function buildAim(scene,canvas){
  const meter=document.getElementById('meter');
+ meter.style.setProperty('--zone',powerMin*100+'%');
+ meter.style.setProperty('--window',(powerMax-powerMin)*100+'%');
  const fill=meter?.querySelector('.kick-track i'),label=document.getElementById('kick-label');
  const screen=new T.Vector3();
  const ink=new T.MeshBasicMaterial({color:0xe6ff96,transparent:true,opacity:.9,depthWrite:false});
@@ -14,6 +17,16 @@ export function buildAim(scene,canvas){
  const target=new T.Mesh(new T.RingGeometry(.64,.725,36),ink);
  target.rotation.x=-Math.PI/2;scene.add(target);
  return (s,p,camera)=>{
+  const fx=document.getElementById('impact'),event=s.kickEvent;
+  const age=event?s.tick-event.tick:100;
+  fx.hidden=!event||event.pass||age>13;
+  if(!fx.hidden){
+   screen.set(event.x,event.y,event.z).project(camera);
+   fx.style.setProperty('--x',(screen.x+1)*50+'%');
+   fx.style.setProperty('--y',(1-screen.y)*50+'%');
+   fx.classList.toggle('power',event.perfect);
+   fx.querySelector('b').textContent=event.perfect?'POWER!':'';
+  }
   const visible=!!s.action;
   pointer.visible=visible;target.visible=false;
   if(meter)meter.hidden=!visible||!fill;
@@ -33,11 +46,14 @@ export function buildAim(scene,canvas){
   screen.set(p.x,2.1,p.z).project(camera);
   meter.style.left=Math.max(49,Math.min(canvas.clientWidth-49,(screen.x+1)*canvas.clientWidth/2))+'px';
   meter.style.top=Math.max(42,(1-screen.y)*canvas.clientHeight/2)+'px';
+  const shot=s.action==='shoot'&&s.modifier!=='chip';
+  meter.classList.toggle('shot',shot);
+  meter.classList.toggle('perfect',shot&&perfect(power));
   meter.classList.toggle('hot',power>.75);
   meter.classList.toggle('over',power>=1);
   fill.style.transform='scaleX('+power+')';
   const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
-  if(label)label.textContent=power>=1?'오버파워':name+(receiver?' · '+receiver.id:'');
+  if(label)label.textContent=power>=1?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+receiver.id:'');
  };
 }

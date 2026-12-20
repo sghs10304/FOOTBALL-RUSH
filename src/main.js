@@ -6,10 +6,10 @@ import {createControls} from './input/controls.js';
 const $=id=>document.getElementById(id),canvas=$('game'),state=createState(),controls=createControls(canvas);
 let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
 const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
-const sound=kickAudio();
+const sound=kickAudio(),passKey=document.querySelector('[data-control=pass]');
 const pad=n=>String(n).padStart(2,'0');
 function hud(){
- const p=activePlayer(state);ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);$('player-number').textContent=pad(p.id);$('player-name').textContent='RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'Q 선수 전환 · 공을 따라가세요';const c=state.course;
+ const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);$('player-number').textContent=pad(p.id);$('player-name').textContent='RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
  if(c){
   ui.time.textContent=c.time.toFixed(2);
   const gate=gates[c.next]?.x;
@@ -17,10 +17,24 @@ function hud(){
   ui.message.textContent=c.finished?'기록 '+c.time.toFixed(2)+'초 · 최고 '+state.courseBest.toFixed(2)+'초 · R 재도전':
     (c.next+'/3  ·  '+(c.miss?'놓쳤어요! 왼쪽으로 돌아가 다시 통과':hint)+'  ·  T 종료');
  }
+ if(!c){
+  if(state.status==='save')ui.message.textContent='선방! 세컨드 볼을 노리세요';
+  if(state.status==='scoop')ui.message.textContent='스쿱턴!';
+  if(state.action==='shoot')ui.message.textContent='방향키 조준 · S로 스쿱턴';
+  if(!state.action&&state.ball.ownerId===p.id&&state.players.some(q=>q.run))
+   ui.message.textContent=state.players.filter(q=>q.run).map(q=>q.id+'번').join(' · ')+' 침투 중';
+ }
  if(state.missTimer)ui.message.textContent='아웃 · 다시 시작합니다';
  else if(state.charge>=1)ui.message.textContent='4칸 가득 참 · 다음엔 조금 일찍 놓으세요';
+ if(state.status==='goal'&&!ui.goal.classList.contains('show')){
+  const n=state.score;
+  const line=['','첫 골! 포문을 엽니다','멀티골! 한 골 더!','해트트릭 달성!','네 골째! 멈출 수 없습니다','다섯 골! 골망을 지배합니다'][n]||
+   n+'골째! '+(n%5===0?'새로운 이정표!':n%2?'또 한 번 골망을 흔듭니다':'거침없는 질주!');
+  ui.goal.querySelector('small').textContent=c?'코스 완주!':line;
+  ui.goal.querySelector('strong').textContent=n===3&&!c?'HAT TRICK!':'GOAL!';
+ }
  ui.goal.classList.toggle('show',state.status==='goal'&&(!c||c.finished));}
-function update(dt){if(active){step(state,controls.read(dt),dt);sound.play(state.kickEvent);}}
+function update(dt){if(active){const score=state.score;step(state,controls.read(dt),dt);if(state.score>score)sound.cheer();sound.play(state.kickEvent);}}
 function render(dt){view?.render(state,controls.yaw,dt,controls.closeView);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}
  frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}
