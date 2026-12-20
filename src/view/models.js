@@ -11,10 +11,18 @@ export function buildPlayer(scene,number=7){
  const ring=new T.Mesh(new T.RingGeometry(.50,.55,28),new T.MeshBasicMaterial({color:0xc5fa76,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.036;scene.add(ring);
  return {root,body,legs,arms,spine,shadow,ring,phase:0};
 }
-export function animatePlayer(model,p,dt){
+export function animatePlayer(model,p,dt,charge=0){
  model.root.position.set(p.x,0,p.z);
  model.root.rotation.y=p.yaw;
  poseRunner(model,p,dt);
+ if(charge>0){
+  const wind=Math.min(1,charge*3);
+  model.spine.rotation.y-=wind*.28;
+  model.arms[0].shoulder.rotation.z-=wind*.49;
+  model.legs[1].hip.rotation.x+=wind*.36;
+  model.legs[1].knee.rotation.x+=wind*.68;
+ }
+ if(p.kick>0)model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
  model.shadow.position.set(p.x,.032,p.z);model.ring.position.set(p.x,.036,p.z);
 }
 export function buildBall(scene,radius){const root=new T.Group();scene.add(root);

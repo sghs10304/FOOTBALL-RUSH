@@ -44,3 +44,8 @@ v0.4.0 – Run & Cut
 - Ankle and spine pivots, two-bone running gait, close camera, three-gate timed run.
 - Chromium keyboard playback using local Three r180, SwiftShader and fixed steps. Matched-camera comparison with 0.3.2, sprint push, turn, short touch, and stop. Corrected the first recovery touch and 45-degree turns after watching the first attempts.
 - Completed the three gates and scored at 5.03 seconds of simulation time. 29 tests passed. Real-time Chromebook performance, native game feel and production CDN rendering remain unverified.
+
+v0.5.0 – Broadcast framing and kick control
+- Camera and overhead cue reference: https://m.fconline.nexon.com/news/notice/view?n4ArticleSN=3975 . Four segments, assistance, pitch dimensions, trajectories and timings are original tuning.
+- Local Chromium keyboard playback: keep facing right, hold S and switch from up-right to down-right. Preview changes 10 to 11, then 11 receives. From the same run, 36 ticks of D scored and 54 ticks cleared the bar. The time trial remains completable.
+- 37 tests. Playback used fixed simulation steps, SwiftShader and Three r180. No physical Chromebook FPS measurement.

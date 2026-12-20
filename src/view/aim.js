@@ -1,0 +1,40 @@
+import * as T from 'three';
+import {aimedKick} from '../core/simulation.js';
+
+export function buildAim(scene,canvas){
+ const meter=document.getElementById('meter'),bars=meter.querySelectorAll('i');
+ const screen=new T.Vector3();
+ const ink=new T.MeshBasicMaterial({color:0xe6ff96,transparent:true,opacity:.9,depthWrite:false});
+ const pointer=new T.Group();
+ const stem=new T.Mesh(new T.BoxGeometry(.085,.015,1),ink);
+ const tip=new T.Mesh(new T.ConeGeometry(.19,.45,8),ink);
+ tip.rotation.x=Math.PI/2;
+ pointer.add(stem,tip);scene.add(pointer);
+ const target=new T.Mesh(new T.RingGeometry(.64,.725,36),ink);
+ target.rotation.x=-Math.PI/2;scene.add(target);
+ return (s,p,camera)=>{
+  const visible=!!s.action;
+  pointer.visible=visible;target.visible=false;meter.hidden=!visible;
+  if(!visible)return;
+  const plan=aimedKick(s,p),power=s.charge;
+  const receiver=s.players.find(q=>q.id===plan.receiver);
+  if(receiver){
+   target.visible=true;
+   target.position.set(receiver.x,.06,receiver.z);
+  }
+  const length=1.45+1.55*power;
+  pointer.position.set(s.ball.x,.067,s.ball.z);
+  pointer.rotation.y=plan.aim;
+  stem.scale.z=length;stem.position.z=.25+length/2;tip.position.z=.44+length;
+  ink.color.setHex(power>=1?0xff573f:receiver?0x80faff:0xe6ff96);
+  screen.set(p.x,2.1,p.z).project(camera);
+  meter.style.left=Math.max(49,Math.min(canvas.clientWidth-49,(screen.x+1)*canvas.clientWidth/2))+'px';
+  meter.style.top=Math.max(42,(1-screen.y)*canvas.clientHeight/2)+'px';
+  meter.classList.toggle('hot',power>.75);
+  meter.classList.toggle('over',power>=1);
+  for(let i=0;i<4;i++)bars[i].style.setProperty('--fill',Math.max(0,Math.min(1,power*4-i))*100+'%');
+  const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
+   ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
+  document.getElementById('kick-label').textContent=power>=1?'오버파워':name+(receiver?' · '+receiver.id:'');
+ };
+}
