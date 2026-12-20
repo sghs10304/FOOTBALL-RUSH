@@ -6,12 +6,12 @@ export function modifierFor(action,z,q){
 }
 export function createControls(){
  const keys=new Set(),touch=new Set();let reset=false,aim=Math.PI,qHeld=false,qCombo=false;
- const watched=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyD','KeyS','KeyZ','KeyW','KeyA','KeyQ','KeyE','KeyR','KeyF','ShiftLeft','ShiftRight']);
+ const watched=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyD','KeyS','KeyZ','KeyW','KeyA','KeyQ','KeyE','KeyR','KeyF','ShiftLeft','ShiftRight']);
  window.addEventListener('keydown',e=>{if(watched.has(e.code)&&!['BUTTON','SELECT','INPUT'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(e.code);if(e.code==='KeyR'&&!e.repeat)reset=true;if(e.code==='KeyF'&&!e.repeat){if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});}}});
  window.addEventListener('keyup',e=>keys.delete(e.code));const clear=()=>{keys.clear();touch.clear();qHeld=false;qCombo=false;};window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
  document.querySelectorAll('[data-control]').forEach(btn=>{const k=btn.dataset.control;btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);touch.add(k);btn.classList.add('active');});const up=()=>{touch.delete(k);btn.classList.remove('active');};btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);});
  const has=(...codes)=>codes.some(code=>keys.has(code)||touch.has(code));
  return {get yaw(){return aim;},read(){const x=Number(has('ArrowDown','down'))-Number(has('ArrowUp','up')),z=Number(has('ArrowLeft','left'))-Number(has('ArrowRight','right'));if(x||z)aim=Math.atan2(x,z);
   const action=has('KeyD','shoot')?'shoot':has('KeyS','pass')?'pass':has('KeyW','through')?'through':has('KeyA','cross')?'cross':null;
-  const q=has('KeyQ');if(q&&action)qCombo=true;const switchOnRelease=qHeld&&!q&&!qCombo;if(!q)qCombo=false;qHeld=q;const input={x,z,aim,sprint:has('KeyE','ShiftLeft','ShiftRight','sprint'),action,modifier:modifierFor(action,has('KeyZ','curve'),q),switch:(switchOnRelease||has('switch'))&&!action,reset};if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
+  const q=has('KeyQ');if(q&&action)qCombo=true;const switchOnRelease=qHeld&&!q&&!qCombo;if(!q)qCombo=false;qHeld=q;const input={x,z,aim,close:has('Space'),sprint:has('KeyE','ShiftLeft','ShiftRight','sprint'),action,modifier:modifierFor(action,has('KeyZ','curve'),q),switch:(switchOnRelease||has('switch'))&&!action,reset};if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
 }

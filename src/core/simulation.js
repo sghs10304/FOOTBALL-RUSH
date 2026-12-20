@@ -1,18 +1,11 @@
+import {move,contact} from './movement.js';
 import {passPlan,shotPlan} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-8,z:1},{id:11,x:8,z:0}];
-const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0});
+const makePlayer=({id,x,z})=>({id,x,z,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,turn:0,brake:0,sprinting:false,close:false});
 export function activePlayer(s){return s.players.find(p=>p.id===s.activeId)||s.players[0];}
 export function createState(){return {tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};}
-const approach=(a,b,n)=>a<b?Math.min(a+n,b):Math.max(a-n,b);
 export function resetPositions(s){const f=createState();for(const k of ['players','activeId','ball','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
-function move(p,mx,mz,sprint,dt){let m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m;m=1;}sprint=!!sprint&&p.stamina>5&&m>.05;
- p.stamina=clamp(p.stamina+(sprint?-PLAYER.staminaDrain:PLAYER.staminaRecovery)*dt,0,100);
- const speed=sprint?PLAYER.sprintSpeed:PLAYER.speed,acc=m?PLAYER.acceleration:PLAYER.braking;
- p.vx=approach(p.vx,mx*speed,acc*dt);p.vz=approach(p.vz,mz*speed,acc*dt);
- p.x=clamp(p.x+p.vx*dt,-FIELD.width/2+.45,FIELD.width/2-.45);p.z=clamp(p.z+p.vz*dt,-FIELD.length/2+.45,FIELD.length/2-.45);
- if(m>.05)p.yaw=Math.atan2(mx,mz);p.kick=Math.max(0,p.kick-dt);p.touch=Math.max(0,p.touch-dt);
-}
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 function passReceiver(s,p,aim,through){const fx=Math.sin(aim),fz=Math.cos(aim);return s.players.filter(q=>q.id!==p.id).sort((a,b)=>rank(b)-rank(a))[0];
@@ -42,13 +35,9 @@ function touchBall(s,p,input){const b=s.ball;if(s.controlLock>0||b.y>.48||p.touc
  const distance=dist(p,b),speed=Math.hypot(p.vx,p.vz),ballSpeed=Math.hypot(b.vx,b.vz);
  if(distance>PLAYER.controlRadius||ballSpeed>20)return;
  if(s.passTarget===p.id && s.meet && dist(b,s.meet)>1.25)return;
- // Gentle, periodic foot contacts. Between touches the ball integrates freely with friction.
- const moving=speed>.45 && !(s.passTarget===p.id && s.meet && dist(p,s.meet)<1),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),lead=input.sprint?1.22:.74;
- const tx=p.x+fx*lead,tz=p.z+fz*lead;
- const desiredX=moving?p.vx*1.12+(tx-b.x)*3.0:0,desiredZ=moving?p.vz*1.12+(tz-b.z)*3.0:0;
- const limit=input.sprint?11:8.2,mag=Math.hypot(desiredX,desiredZ),scale=mag>limit?limit/mag:1;
- b.vx+=(desiredX*scale-b.vx)*.87;b.vz+=(desiredZ*scale-b.vz)*.87;b.spin*=.22;
- p.touch=input.sprint?.23:.14;b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
+ const settle=s.passTarget===p.id && !input.x && !input.z;
+ contact(p,b,settle);
+ b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001&&b.vy<=0;
  const drag=Math.exp(-(ground?BALL.rollingDrag:BALL.drag)*dt);
@@ -77,7 +66,7 @@ export function step(s,input={},dt=STEP){
      mz=(s.meet.z-p.z)/Math.max(1,d);
    }
  }
- move(p,mx,mz,input.sprint,dt);
+ move(p,mx,mz,input.sprint,dt,input.close);
  // Other players offer predictable passing lanes, with bounded positional support.
  for(const q of s.players){if(q.id===p.id)continue;const anchor=START.find(a=>a.id===q.id),targetX=clamp(anchor.x+(p.x*.25),-FIELD.width/2+2,FIELD.width/2-2),targetZ=clamp(p.z+(anchor.z-5),-FIELD.length/2+3,FIELD.length/2-3),dx=targetX-q.x,dz=targetZ-q.z,d=Math.hypot(dx,dz);move(q,d>2?dx/d*.58:0,d>2?dz/d*.58:0,false,dt);}
  // Possession is a proximity indicator, not a parent-child constraint.

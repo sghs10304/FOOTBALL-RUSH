@@ -28,3 +28,8 @@ v0.3.0 – Player meshes only
 - Replaced primitive bodies with original section-built geometry for 7, 10, 11. Existing poses, animation and simulation unchanged.
 - Checked front, side and back by depth-rasterizing exported triangles with Three core r180. Fixed mirrored jersey digits. Nine rigid meshes per athlete, excluding shadow and selection ring.
 - npm test passes. Browser rendering with the configured CDN and Chromebook FPS remain unverified.
+
+v0.3.1 – Change of direction and close control
+- Reference for short dribbling combined with sprint: https://fconline.nexon.com/news/notice/view?n4ArticleSN=4706 (test announcement). Video search metadata only. All tuning below is original.
+- At 60 Hz, run straight for 120 ticks, measure mean centre separation over the last 60. Space 0.54 m, Space + E 0.58 m, normal 0.80 m, E 1.05 m. Reverse from sprint: first positive velocity tick 18 vs 30 previously; travel 1.15 vs 2.03 m.
+- npm test: 25 passing, including 720 timing cases for stops, right-angle cuts and reversals. Verify input feel and frame time on a Chromebook separately.
