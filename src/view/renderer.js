@@ -1,3 +1,4 @@
+import {studio} from './studio.js';
 import {buildAim} from './aim.js';
 import {courseMarkers} from './course.js';
 import * as T from 'three';
@@ -14,7 +15,8 @@ export function createRenderer(canvas){
  const ballShadow=new T.Mesh(new T.CircleGeometry(.26,16),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;scene.add(ballShadow);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  window.addEventListener('resize',resize);resize();
- return {quality(mode){renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){drawCourse(s.course);
+ let preview;
+ return {preview(){preview??=studio(renderer,canvas);preview();},quality(mode){renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){drawCourse(s.course);
   goalie.root.visible=goalie.shadow.visible=!!s.keeper&&!s.course;
   if(goalie.root.visible)animatePlayer(goalie,s.keeper,dt);
   for(const p of s.players){if(!players.has(p.id))players.set(p.id,buildPlayer(scene,p.id));const model=players.get(p.id);animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=p.id===s.activeId;}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x,.033,b.z);

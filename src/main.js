@@ -7,9 +7,23 @@ const $=id=>document.getElementById(id),canvas=$('game'),state=createState(),con
 let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
 const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
 const sound=kickAudio(),passKey=document.querySelector('[data-control=pass]');
+let inspecting=false;
+function toggleStudio(){
+ if(!view)return;
+ inspecting=!inspecting;controls.clear();
+ $('studio').hidden=!inspecting;
+ $('pitch').classList.toggle('inspecting',inspecting);
+ $('help').disabled=inspecting;
+ canvas.focus();render(STEP);
+}
+$('model').onclick=$('exit').onclick=toggleStudio;
+window.addEventListener('keydown',e=>{
+ if(!e.repeat&&(e.code==='KeyM'||(inspecting&&e.code==='Escape')))toggleStudio();
+});
+const shirt=id=>id===7?10:id===10?7:id;
 const pad=n=>String(n).padStart(2,'0');
 function hud(){
- const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);$('player-number').textContent=pad(p.id);$('player-name').textContent='RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
+ const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=p.stamina+'%';ui.staminaText.textContent=Math.round(p.stamina);$('player-number').textContent=pad(shirt(p.id));$('player-name').textContent=p.id===7?'MBAPPÉ · ST':'RUSH · '+({7:'ST',10:'LM',11:'RM'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
  if(c){
   ui.time.textContent=c.time.toFixed(2);
   const gate=gates[c.next]?.x;
@@ -18,11 +32,14 @@ function hud(){
     (c.next+'/3  ·  '+(c.miss?'놓쳤어요! 왼쪽으로 돌아가 다시 통과':hint)+'  ·  T 종료');
  }
  if(!c){
+  if(p.receive>0)ui.message.textContent='퍼스트 터치';
+  if(p.shield)ui.message.textContent='볼 보호';
+  if(p.trick)ui.message.textContent=({feint:'바디 페인팅',stepover:'스텝오버',roulette:'마르세유 턴'})[p.trick.name];
   if(state.status==='save')ui.message.textContent='선방! 세컨드 볼을 노리세요';
   if(state.status==='scoop')ui.message.textContent='스쿱턴!';
   if(state.action==='shoot')ui.message.textContent='방향키 조준 · S로 스쿱턴';
   if(!state.action&&state.ball.ownerId===p.id&&state.players.some(q=>q.run))
-   ui.message.textContent=state.players.filter(q=>q.run).map(q=>q.id+'번').join(' · ')+' 침투 중';
+   ui.message.textContent=state.players.filter(q=>q.run).map(q=>shirt(q.id)+'번').join(' · ')+' 침투 중';
  }
  if(state.missTimer)ui.message.textContent='아웃 · 다시 시작합니다';
  else if(state.charge>=1)ui.message.textContent='4칸 가득 참 · 다음엔 조금 일찍 놓으세요';
@@ -34,12 +51,12 @@ function hud(){
   ui.goal.querySelector('strong').textContent=n===3&&!c?'HAT TRICK!':'GOAL!';
  }
  ui.goal.classList.toggle('show',state.status==='goal'&&(!c||c.finished));}
-function update(dt){if(active){const score=state.score;step(state,controls.read(dt),dt);if(state.score>score)sound.cheer();sound.play(state.kickEvent);}}
-function render(dt){view?.render(state,controls.yaw,dt,controls.closeView);hud();}
+function update(dt){if(active&&!inspecting){const score=state.score;step(state,controls.read(dt),dt);if(state.score>score)sound.cheer();sound.play(state.kickEvent);}}
+function render(dt){if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}
  frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}
 window.render_game_to_text=()=>JSON.stringify({...snapshot(state),mode:active?'training':'menu',cameraYaw:controls.yaw,graphics:view?.stats()||null});
 window.advanceTime=ms=>{manual=true;for(let i=0;i<Math.max(1,Math.round(ms*60/1000));i++)update(STEP);render(STEP);};
 function start(){if(!view)return;sound.enable();active=true;manual=false;acc=0;$('intro').classList.add('hidden');$('start-btn').blur();canvas.focus();}
 $('start-btn').addEventListener('click',start);$('help').addEventListener('click',()=>{active=false;controls.clear();$('start-btn').textContent='연습 계속하기 →';$('intro').classList.remove('hidden');});$('reset').addEventListener('click',()=>{controls.reset();$('reset').blur();});$('quality').addEventListener('change',e=>{view?.quality(e.target.value);e.target.blur();});
-(async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);$('start-btn').disabled=false;$('start-btn').textContent='연습 시작하기 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();
+(async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);if(location.hash==='#model')toggleStudio();$('start-btn').disabled=false;$('start-btn').textContent='연습 시작하기 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();

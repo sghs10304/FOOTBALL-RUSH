@@ -54,6 +54,6 @@ export function buildAim(scene,canvas){
   fill.style.transform='scaleX('+power+')';
   const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
-  if(label)label.textContent=power>=1?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+receiver.id:'');
+  if(label)label.textContent=power>=1?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+(receiver.id===7?10:receiver.id===10?7:receiver.id):'');
  };
 }

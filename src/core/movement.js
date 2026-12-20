@@ -5,8 +5,8 @@ function dribbleSpeed(p){
 }
 
 export function move(p,mx,mz,sprint,dt,close=false,coast=false){
- for(const k of ['burst','pushCooldown','pushBuffer','pushPose'])p[k]=Math.max(0,(p[k]||0)-dt);
- p.dribble=false;
+ for(const k of ['burst','pushCooldown','pushBuffer','pushPose','receive'])p[k]=Math.max(0,(p[k]||0)-dt);
+ p.dribble=false;p.plant=Math.max(0,(p.plant||0)-dt);
  // Aiming consumes the arrows, never the runner's existing velocity.
  if(coast){
   mx=p.vx;mz=p.vz;
@@ -36,16 +36,19 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  }else{
   p.vx+=dx*f;p.vz+=dz*f;
  }
- if((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst))p.touch=Math.min(p.touch,.035);
+ if(!p.receive&&((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst)))p.touch=Math.min(p.touch,.035);
  p.wasSprinting=p.sprinting;
  p.brake=brake?Math.min(1,speed/6):0;
  p.turn=0;
  if(moving&&!coast){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
-  if(Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
+  if(!p.receive&&Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
   const rate=p.burst>0?21:(p.close?21:17)-Math.min(8,speed);
   p.turn=clamp(angle,-rate*dt,rate*dt);
+  if(speed>2.6&&Math.abs(angle)>.62&&!p.plant){
+   p.plant=.16;p.plantSide=-Math.sign(angle);p.plantYaw=p.yaw;
+  }
   p.yaw+=p.turn;
  }
  p.x=clamp(p.x+p.vx*dt,-FIELD.width/2+.45,FIELD.width/2-.45);
@@ -66,7 +69,8 @@ export function contact(p,b,settle){
  const cap=dribbleSpeed(p);
  const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
  const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
- const side=cutting?0:long?.12:(p.foot===1?-.115:.115);
+ const foot=Math.abs(p.turn)>.035?Math.sign(p.turn):p.foot===1?-1:1;
+ const side=foot*(cutting?.065:long?.085:.115);
  const drive=running&&!settle;
  const moving=drive||(!settle&&speed>.5);
  const x=p.x-b.x+Math.sin(angle)*lead+fz*side;
@@ -82,7 +86,7 @@ export function contact(p,b,settle){
  const absorb=settle?.96:.97;
  b.vx+=(vx*scale-b.vx)*absorb;b.vz+=(vz*scale-b.vz)*absorb;b.spin*=.22;
  b.touchDrag=drag;p.touch=period-1e-8;
- if(moving){p.foot=long&&!cutting?1:p.foot===1?-1:1;p.stride=period;p.steps=long&&!cutting?2:1;p.dribble=true;}
+ if(moving){p.foot=foot;p.stride=period;p.steps=long&&!cutting?2:1;p.dribble=true;}
 }
 
 // One push per press. A heavy touch frees the ball, so the runner can miss it.

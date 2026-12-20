@@ -1,32 +1,40 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Training Ground</title><link rel="stylesheet" href="./styles.css?v=0.6.0"><script type="importmap">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Training Ground</title><link rel="stylesheet" href="./styles.css?v=0.7.0"><script type="importmap">
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-    "./src/core/config.js": "./src/core/config.js?v=0.6.0",
-    "./src/core/course.js": "./src/core/course.js?v=0.6.0",
-    "./src/core/kicks.js": "./src/core/kicks.js?v=0.6.0",
-    "./src/core/movement.js": "./src/core/movement.js?v=0.6.0",
-    "./src/core/simulation.js": "./src/core/simulation.js?v=0.6.0",
-    "./src/input/controls.js": "./src/input/controls.js?v=0.6.0",
-    "./src/main.js": "./src/main.js?v=0.6.0",
-    "./src/view/aim.js": "./src/view/aim.js?v=0.6.0",
-    "./src/view/arena.js": "./src/view/arena.js?v=0.6.0",
-    "./src/view/course.js": "./src/view/course.js?v=0.6.0",
-    "./src/view/gait.js": "./src/view/gait.js?v=0.6.0",
-    "./src/view/impact.js": "./src/view/impact.js?v=0.6.0",
-    "./src/view/kit.js": "./src/view/kit.js?v=0.6.0",
-    "./src/view/models.js": "./src/view/models.js?v=0.6.0",
-    "./src/view/renderer.js": "./src/view/renderer.js?v=0.6.0",
-    "./src/core/keeper.js": "./src/core/keeper.js?v=0.6.0",
-    "./src/core/skills.js": "./src/core/skills.js?v=0.6.0"
+    "./src/core/config.js": "./src/core/config.js?v=0.7.0",
+    "./src/core/course.js": "./src/core/course.js?v=0.7.0",
+    "./src/core/kicks.js": "./src/core/kicks.js?v=0.7.0",
+    "./src/core/movement.js": "./src/core/movement.js?v=0.7.0",
+    "./src/core/simulation.js": "./src/core/simulation.js?v=0.7.0",
+    "./src/input/controls.js": "./src/input/controls.js?v=0.7.0",
+    "./src/main.js": "./src/main.js?v=0.7.0",
+    "./src/view/aim.js": "./src/view/aim.js?v=0.7.0",
+    "./src/view/arena.js": "./src/view/arena.js?v=0.7.0",
+    "./src/view/course.js": "./src/view/course.js?v=0.7.0",
+    "./src/view/gait.js": "./src/view/gait.js?v=0.7.0",
+    "./src/view/impact.js": "./src/view/impact.js?v=0.7.0",
+    "./src/view/kit.js": "./src/view/kit.js?v=0.7.0",
+    "./src/view/models.js": "./src/view/models.js?v=0.7.0",
+    "./src/view/renderer.js": "./src/view/renderer.js?v=0.7.0",
+    "./src/core/keeper.js": "./src/core/keeper.js?v=0.7.0",
+    "./src/core/skills.js": "./src/core/skills.js?v=0.7.0",
+    "./src/view/head.js": "./src/view/head.js?v=0.7.0",
+    "./src/view/portrait.js": "./src/view/portrait.js?v=0.7.0",
+    "./src/view/studio.js": "./src/view/studio.js?v=0.7.0"
   }
 }
 </script></head>
 <body>
 <div class="shell">
- <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT EDITION</small></span></div><div class="mode"><i></i> 오프라인 연습장 <span>v0.6.0</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="help" class="subtle">조작법</button></div></header>
+ <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT EDITION</small></span></div><div class="mode"><i></i> 오프라인 연습장 <span>v0.7.0</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="model" class="subtle">선수 3D</button><button id="help" class="subtle">조작법</button></div></header>
  <main class="pitch-wrap" id="pitch">
+  <div id="studio" hidden>
+   <div class="bio"><small>10 &nbsp; / &nbsp; FW &nbsp; · &nbsp; FRANCE</small><strong>K. MBAPPÉ</strong><span>178 cm &nbsp; · &nbsp; 75 kg</span></div>
+   <button id="exit">닫기 ×</button>
+   <div class="orbit"><small>드래그하여 회전</small><button data-angle="0">정면</button><button data-angle="-45">45°</button><button data-angle="-90">측면</button><button data-angle="180">후면</button><button id="crop">전신</button></div>
+  </div>
   <canvas id="game" aria-label="3D 축구 경기장"></canvas>
   <div id="impact" hidden><b></b></div>
   <div id="meter" hidden><span id="kick-label"></span><div class="kick-track"><i></i></div></div>
@@ -36,9 +44,9 @@
   <div class="goal-banner" id="goal-banner" aria-live="polite"><small>ON TARGET</small><strong>GOAL!</strong></div>
   <div class="message" id="message">공에 가까이 다가가세요</div>
   <div class="hud-bottom"><div class="player-card"><div class="number" id="player-number">07</div><div class="player-details"><strong id="player-name">RUSH · ST</strong><span>선택 선수</span><div class="stamina-bar"><i id="stamina"></i></div><small>스태미나 <b id="stamina-text">100</b></small></div></div><div class="power-panel"><small id="possession">공을 컨트롤하세요</small></div><button id="reset" class="reset" title="위치 초기화">↻ <span>리셋</span></button></div>
-  <div class="touch-controls"><div class="dpad"><button data-control="up">↑</button><button data-control="left">←</button><button data-control="down">↓</button><button data-control="right">→</button></div><div class="touch-actions"><button data-control="push">돌파</button><button data-control="run">침투</button><button data-control="sprint">질주</button><button data-control="curve">Z</button><button data-control="pass">패스/전환</button><button data-control="shoot" class="shoot">슛</button><button data-control="through">스루</button></div></div>
-  <div id="intro" class="overlay"><div class="intro-card"><span class="eyebrow">FOOTBALL RUSH / PRE-ALPHA</span><h1>당신의<br><em>첫 킥.</em></h1><p>달리면서 슛·패스를 누르면 계속 직진합니다. 방향키로 조준하고 놓으세요. 하늘색 구간에서 D를 놓으면 파워슛! 완충하면 공이 높이 뜹니다. C 돌파 · V 근접 시점 · T 타임어택</p><div class="key-grid"><div><kbd>↑ ← ↓ →</kbd><span>이동 · Space + 방향키로 짧은 드리블</span></div><div><kbd>E / SHIFT</kbd><span>질주 · Space로 짧은 드리블 병행</span></div><div><kbd>D</kbd><span>슛 충전 중 S로 스쿱턴</span></div><div><kbd>S</kbd><span>패스 · 공 없을 때 선수 전환</span></div><div><kbd>Z + D</kbd><span>감아차기</span></div><div><kbd>W / A</kbd><span>침투 패스 / 로빙 패스</span></div><div><kbd>Q</kbd><span>직선 침투 요청</span></div><div><kbd>Z + S</kbd><span>강한 땅볼 패스</span></div><div><kbd>Q + W</kbd><span>로빙 침투 패스</span></div><div><kbd>Q + D</kbd><span>칩 슛</span></div></div><button id="start-btn" disabled>경기장 준비 중…</button><div id="load-status" role="status">3D 엔진 불러오는 중</div></div></div>
+  <div class="touch-controls"><div class="dpad"><button data-control="up">↑</button><button data-control="left">←</button><button data-control="down">↓</button><button data-control="right">→</button></div><div class="touch-actions"><button data-control="shield">보호</button><button data-control="feint">페인팅</button><button data-control="stepover">스텝</button><button data-control="roulette">턴</button><button data-control="push">돌파</button><button data-control="run">침투</button><button data-control="sprint">질주</button><button data-control="curve">Z</button><button data-control="pass">패스/전환</button><button data-control="shoot" class="shoot">슛</button><button data-control="through">스루</button></div></div>
+  <div id="intro" class="overlay"><div class="intro-card"><span class="eyebrow">FOOTBALL RUSH / PRE-ALPHA</span><h1>당신의<br><em>첫 킥.</em></h1><p>달리면서 슛·패스를 누르면 계속 직진합니다. 방향키로 조준하고 놓으세요. 하늘색 구간에서 D를 놓으면 파워슛! 완충하면 공이 높이 뜹니다. 퍼스트 터치 때 방향키로 밀거나 Space로 짧게 받으세요.</p><div class="key-grid"><div><kbd>↑ ← ↓ →</kbd><span>이동 · Space + 방향키로 짧은 드리블</span></div><div><kbd>E / SHIFT</kbd><span>질주 · Space로 짧은 드리블 병행</span></div><div><kbd>D</kbd><span>슛 충전 중 S로 스쿱턴</span></div><div><kbd>S</kbd><span>패스 · 공 없을 때 선수 전환</span></div><div><kbd>Z + D</kbd><span>감아차기</span></div><div><kbd>W / A</kbd><span>침투 패스 / 로빙 패스</span></div><div><kbd>Q</kbd><span>직선 침투 요청</span></div><div><kbd>Z + S</kbd><span>강한 땅볼 패스</span></div><div><kbd>Q + W</kbd><span>로빙 침투 패스</span></div><div><kbd>Q + D</kbd><span>칩 슛</span></div><div><kbd>H / C</kbd><span>볼 보호 / 돌파</span></div><div><kbd>J K L</kbd><span>페인팅 · 스텝오버 · 마르세유 턴</span></div></div><button id="start-btn" disabled>경기장 준비 중…</button><div id="load-status" role="status">3D 엔진 불러오는 중</div></div></div>
  </main>
- <footer><span>FOOTBALL RUSH <b> / </b> PHASE 01</span><span>C 돌파 · V 시점 · T 타임어택 · R 재시작</span></footer>
-</div><script type="module" src="./src/main.js?v=0.6.0"></script>
+ <footer><span>FOOTBALL RUSH <b> / </b> PHASE 01</span><span>H 보호 · J K L 개인기 · M 선수 · V 시점 · T 타임어택 · R 재시작</span></footer>
+</div><script type="module" src="./src/main.js?v=0.7.0"></script>
 </body></html>

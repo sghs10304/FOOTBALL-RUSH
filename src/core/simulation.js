@@ -1,5 +1,5 @@
 import {keeper,defend} from './keeper.js';
-import {sendRunner,runForward,scoop} from './skills.js';
+import {sendRunner,runForward,scoop,receive,skillMove} from './skills.js';
 import {newRun,checkCourse} from './course.js';
 import {move,contact,pushBall} from './movement.js';
 import {passReceiver,passPlan,shotPlan,chargeTime,perfect} from './kicks.js';
@@ -36,9 +36,10 @@ function release(s,p){
 function touchBall(s,p,input){const b=s.ball;if(s.controlLock>0||b.y>.48||p.touch>0)return;
  const distance=dist(p,b),speed=Math.hypot(p.vx,p.vz),ballSpeed=Math.hypot(b.vx,b.vz);
  if(distance>PLAYER.controlRadius||ballSpeed>20)return;
- if(s.passTarget===p.id && s.meet && dist(b,s.meet)>1.25)return;
+ if(s.passTarget===p.id && s.meet && (dist(b,s.meet)>1.25||(distance>.88&&(b.x-p.x)*b.vx+(b.z-p.z)*b.vz<0)))return;
  const settle=s.passTarget===p.id && ((!input.x && !input.z)||s.meet?.held!=null);
- contact(p,b,settle);
+ if(b.ownerId===null&&s.kickEvent?.pass)receive(p,b,input,s.meet?.held!=null);
+ else contact(p,b,settle);
  b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,ground=b.y<=BALL.radius+.001&&b.vy<=0;
@@ -114,7 +115,9 @@ export function step(s,input={},dt=STEP){
   if((mx||mz)&&Math.abs(Math.atan2(mx,mz)-s.meet.held)<.01)mx=mz=0;
   else s.meet.held=null;
  }
- if(s.meet && s.passTarget===p.id && !mx && !mz){
+ // Keep meeting the pass when the next direction is entered just before impact.
+ const arriving=s.meet&&dist(s.ball,p)<Math.max(2.1,Math.hypot(s.ball.vx,s.ball.vz)*.19);
+ if(s.meet && s.passTarget===p.id && ((!mx&&!mz)||arriving)){
    const d=dist(p,s.meet);
    if(d>.28){
      mx=(s.meet.x-p.x)/Math.max(1,d);
@@ -129,10 +132,11 @@ export function step(s,input={},dt=STEP){
   else if(!s.action)s.kickAim=p.yaw;
   else if(!button&&Number.isFinite(input.aim)&&!input.stickyAim)s.kickAim=input.aim;
  }
+ const skill=skillMove(s,p,input,dt,move);
  if(p.scoop>0){
   p.scoop=Math.max(0,p.scoop-dt);
   move(p,Math.sin(p.scoopAngle),Math.cos(p.scoopAngle),false,dt,true);
- }else move(p,mx,mz,input.sprint,dt,input.close,!!winding);
+ }else if(!skill)move(p,mx,mz,input.sprint,dt,input.close,!!winding);
  // Other players offer predictable passing lanes, with bounded positional support.
  for(const q of s.players){
   if(q.id===p.id)continue;
@@ -158,7 +162,7 @@ export function step(s,input={},dt=STEP){
   }
  }
  p=activePlayer(s);
- if(input.push&&!s.lastPush&&!s.action&&!input.action)p.pushBuffer=.16;
+ if(!skill&&input.push&&!s.lastPush&&!s.action&&!input.action)p.pushBuffer=.16;
  s.lastPush=!!input.push;
  pushBall(s,p,input);
  if(button&&s.controlLock===0){

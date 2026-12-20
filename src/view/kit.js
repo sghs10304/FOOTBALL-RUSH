@@ -1,3 +1,5 @@
+import {addHead} from './head.js';
+import atlas from './portrait.js';
 import * as T from 'three';
 
 // Cross sections in millimetres, bottom to top. One indexed mesh per rigid bone.
@@ -45,6 +47,7 @@ function sculpt(parent){
 }
 const ink=0x102637,lime=0xcaff61,white=0xf5fff7;
 const looks={
+ mbappe:[0xa86f53,0x211b19,0xf9ffff],
  7:[0xad6749,0x291d20,0xff6845],
  10:[0xe1a077,0x392523,0xf6fff4],
  11:[0x744331,0x19161b,0xe3ff42]
@@ -75,9 +78,9 @@ function portrait({loft,oval},id,skin,hair){
 function jersey(mesh,id,teal){
  const {loft,oval}=mesh;
 
- loft(teal,[[974,172,115],[1000,174,116],[1021,162,110],[1045,169,113],[1120,153,104],[1210,160,108],[1325,202,127],[1390,214,128],[1450,207,104],[1480,173,88],[1513,79,70]],0,32);
- loft(ink,[[1493,112,84],[1517,79,74]]);
- loft(lime,[[1510,92,78],[1517,80,75]]);
+ loft(teal,[[974,172,115],[1000,174,116],[1021,162,110],[1045,169,113],[1120,153,104],[1210,160,108],[1325,202,127],[1390,214,128],[1450,207,104],[1480,173,88],[1513,76,74]],0,32);
+ loft(ink,[[1493,128,96],[1517,83,82]]);
+ loft(lime,[[1510,103,91],[1518,85,83]]);
  for(const s of [-1,1]){
   oval(ink,s*155,1111,0,9,116,36);
   oval(lime,s*156,1459,34,61,12,25);
@@ -102,8 +105,8 @@ function joint(parent,x,y){
 // Lengths are ratios of the base rig. Height stays fixed when proportions change.
 export const profiles={
  1:{heightCm:193,weightKg:88,armLength:1.09,legLength:1.06,face:11},
- 7:{heightCm:186,weightKg:82,armLength:1,legLength:1.04,face:7},
- 10:{heightCm:173,weightKg:69,armLength:.97,legLength:.96,face:10},
+ 7:{heightCm:178,weightKg:75,armLength:1.04,legLength:1.025,face:'mbappe',number:10},
+ 10:{heightCm:173,weightKg:69,armLength:.97,legLength:.96,face:10,number:7},
  11:{heightCm:181,weightKg:72,armLength:1.02,legLength:1.03,face:11}
 };
 export function makeKit(body,id,profile=profiles[id]||profiles[7]){
@@ -118,7 +121,11 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7]){
  pelvis.finish();body.children.at(-1).position.y=offset;
  const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
  const torso=sculpt(chest);
- portrait(torso,face,skin,hair);jersey(torso,id,teal);
+ if(face==='mbappe'){
+  torso.loft(skin,[[1460,89,78,-7],[1510,74,72,-12],[1540,59,62,-10],[1600,56,63,-9],[1655,61,73,-14]]);
+  addHead(T,chest,atlas);
+ }else portrait(torso,face,skin,hair);
+ jersey(torso,profile.number??id,teal);
  const legs=[],arms=[];
  for(const s of [-1,1]){
   const hip=joint(body,s*.102,.91+offset),knee=joint(hip,0,-.422);
@@ -141,7 +148,7 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7]){
   for(const z of [-22,103,155])for(const x of [-26,26])shoe.oval(ink,x,-479,z,8,9,9,6);
   for(let j=0;j<4;j++)shoe.oval(ink,0,-396-j*6,90+13*j,31,4,5,8);
   shoe.finish();legs.push({hip,knee,ankle});
-  const shoulder=joint(chest,s*.217,1.404),elbow=joint(shoulder,0,-.294);
+  const shoulder=joint(chest,s*.201,1.404),elbow=joint(shoulder,0,-.294);
   shoulder.scale.y=armLength;shoulder.rotation.z=s*.155;
   const arm=sculpt(shoulder),hand=sculpt(elbow);
   arm.loft(skin,[[-329,37,41],[-286,45,46],[-218,54,62,3],[-139,57,61]]);

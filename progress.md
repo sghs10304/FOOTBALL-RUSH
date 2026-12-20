@@ -63,3 +63,8 @@ v0.5.2 – Kick rendering hotfix
 ## v0.6.0 — Night training
 - Configurable shared player rig, bright stadium and procedural skyline, contextual S, Q runs, timed power shots, scoop turn and keeper with rebounds. Goal camera, sound and scoring callouts.
 - 50 Node tests passed. Local Chromium keyboard checks with Three r180 and SwiftShader covered sprint to corner power goal, S cancel, Q run, pass and switch, central save, brace and hat trick. Production CDN version and Chromebook hardware performance remain unverified.
+
+## v0.7.0
+- Added directed reception, foot choice, turn planting, shielding and three dribble moves with keyboard and touch support.
+- Tested the shared rig with a custom head and an interactive full-length and portrait view.
+- 58 Node tests passed. Local Chromium with Three r180 and SwiftShader verified desktop inputs, touch emulation, model rotation, goal and save sequences. Physical Chromebook and live CDN not tested.

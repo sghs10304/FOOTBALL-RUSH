@@ -30,7 +30,8 @@ export function poseRunner(m,p,dt){
  const stance=mix(.39,.205,run);
  const travel=Math.min(.79,speed*stance/cadence/m.body.scale.z)*(1-.52*brake);
  const bounce=Math.cos((m.phase-stance/2)*TAU*2);
- const sink=.022+effort*(.038+.045*run+.029*bounce)+brake*.068;
+ const plant=Math.sin(Math.PI*(p.plant||0)/.16);
+ const sink=plant*.046+(p.shield?.056:0)+.022+effort*(.038+.045*run+.029*bounce)+brake*.068;
  m.body.position.y=-sink*m.body.scale.y;
  const twist=Math.cos(TAU*m.phase)*effort;
  m.spine.rotation.x+=(.04+run*.26+.10*(p.burst>0)-.26*brake-m.spine.rotation.x)*blend;
@@ -52,12 +53,25 @@ export function poseRunner(m,p,dt){
    const reach=Math.sin(Math.PI*Math.sqrt(1-push));
    z=mix(z,.55,reach);lift=mix(lift,.15,reach);pitch*=1-reach;
   }
+  if(plant&&side===p.plantSide){
+   z=mix(z,.19,plant);lift*=1-plant;pitch*=1-plant;
+  }
+  if(p.receive>0&&side===p.foot){
+   const cushion=Math.sin(Math.PI*p.receive/.21);
+   z=mix(z,.34,cushion);lift+=.11*cushion;
+  }
   solve(leg,z,.822-sink-lift,pitch);
-  leg.hip.rotation.z=side*(.035+.13*brake);
+  leg.ankle.rotation.y=plant&&side===p.plantSide?Math.sin(p.plantYaw-p.yaw)*.48*plant:0;
+  leg.hip.rotation.z=side*(.035+.13*brake+.17*plant+(p.shield?.24:0));
   const swing=Math.cos(TAU*(t+.1))*effort;
   arm.shoulder.rotation.x=.18+.85*swing;
   arm.shoulder.rotation.z=side*(.15+.12*effort+.38*brake);
   arm.elbow.rotation.x=-.26-effort*(.91-.23*swing);
+ }
+ if(p.shield){
+  m.spine.rotation.y=.68;
+  m.arms[0].shoulder.rotation.z=-1.21;
+  m.arms[1].shoulder.rotation.x=-.65;
  }
  if(p.kick>0){
   const strike=Math.sin(sat(p.kick/.34)*2.45);

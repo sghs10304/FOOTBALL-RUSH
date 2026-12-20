@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.6.0.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.7.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -26,16 +26,23 @@ Arrow keys: screen-relative movement (attack right). E/Shift: sprint. Space + ar
 
 No player assets are taken from existing games. This is an original training-ground prototype, not a full football match. No live server or accounts yet.
 
-## Run & Cut (v0.6.0)
+## Run & Cut (v0.7.0)
 
 - Tap C with a direction to push the ball. E/Shift + C pushes further and consumes more stamina. Space keeps it short. The ball travels independently, so commit to the chase before cutting.
 - V toggles between broadcast and a closer sideline view. Direction keys remain screen-relative.
 - T starts or exits the time trial. Dribble through each lime gate towards the right goal and score. R retries. The best time lasts until the page reloads.
 
-## Aiming (v0.6.0)
+## Aiming (v0.7.0)
 
 The broadcast camera follows play on a 56 × 34 m pitch. Hold D, S, W or A to maintain your current velocity while aiming. Use the arrows to change the kick direction, then release. The continuous bar with faint quarter marks fills in 0.83 s. Release a normal or curved shot in the cyan 66–74% zone for extra power. The last segment is risky. Filling it completely removes assistance and sends the ball high. A cyan ring marks the intended receiver. An empty lane permits a pass into space.
 
 ## Night training
 The practice keeper tracks shots, dives and parries. Timed gate runs keep the open goal.
-Edit profiles in src/view/kit.js to vary height (cm), weight (kg), relative arm and leg lengths and face on one shared rig. Body proportions are visual only. Player cards and custom likenesses are outside this release.
+Edit profiles in src/view/kit.js to vary height (cm), weight (kg), relative arm and leg lengths and face on one shared rig. Body proportions are visual only. Player cards are outside this release.
+
+## Touch and player preview (v0.7.0)
+
+- Enter a direction as a pass arrives. Space cushions the reception, and sprint leads into open space.
+- Hold H to shield. The keeper is the only opponent in practice. Choose a direction and tap J for a body feint, K for a stepover, or L for a roulette.
+- Open #model or press M to pause and inspect Mbappé. Drag to orbit and toggle face or full length. Escape returns to play.
+- The [club profile](https://www.realmadrid.com/en-US/football/first-team/players/kylian-mbappe) supplies 178 cm, 75 kg and shirt 10. The head contour mesh and UV atlas use the supplied references. Limb proportions are visual estimates. Internal simulation IDs remain stable when shirt numbers change.

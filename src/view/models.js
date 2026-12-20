@@ -23,6 +23,24 @@ export function animatePlayer(model,p,dt,charge=0){
   model.legs[1].hip.rotation.x+=planted*.36;
   model.legs[1].knee.rotation.x+=planted*.68;
  }
+ if(p.trick){
+  const {time:t,name,side,start,exit}=p.trick;
+  const wave=Math.sin(Math.PI*t),swing=Math.sin(2*Math.PI*t);
+  const leg=model.legs[side===1?1:0];
+  if(name==='roulette'){
+   model.root.rotation.y=start+(exit-start)*t-side*Math.PI*2*t;
+   leg.hip.rotation.x-=.8*wave;leg.knee.rotation.x+=.7*wave;
+   model.arms[0].shoulder.rotation.z-=wave;
+   model.arms[1].shoulder.rotation.z+=wave;
+  }else if(name==='stepover'){
+   leg.hip.rotation.x-=1.16*wave;
+   leg.hip.rotation.z-=side*.75*swing;leg.knee.rotation.x+=.81*wave;
+  }else{
+   model.spine.rotation.z+=side*.48*swing;
+   model.body.position.y-=wave*.088;
+   leg.hip.rotation.z+=side*wave*.58;
+  }
+ }
  if(p.id===1){
   const reach=p.reach;
   model.body.rotation.z=-p.dive*reach*1.08;
