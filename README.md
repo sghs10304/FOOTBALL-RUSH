@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.2.1.
+Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.3.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).

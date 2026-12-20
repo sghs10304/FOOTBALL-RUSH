@@ -23,3 +23,8 @@ Video reference list (metadata only): https://www.youtube.com/watch?v=4A7jsbHj1z
 - D and Z+D: forward aim assist, opposite curl from each wing. Both wing tests score in an empty goal. Speeds and spin are original tuning, not measured reference values.
 - Run npm test for each change. Check real Chromebook controls, latency, camera and frame times separately. Playwright launch currently lacks Chromium.
 - Next comparison: first-touch direction, abrupt stopping, sprint touch distance and control switching under directional input.
+
+v0.3.0 – Player meshes only
+- Replaced primitive bodies with original section-built geometry for 7, 10, 11. Existing poses, animation and simulation unchanged.
+- Checked front, side and back by depth-rasterizing exported triangles with Three core r180. Fixed mirrored jersey digits. Nine rigid meshes per athlete, excluding shadow and selection ring.
+- npm test passes. Browser rendering with the configured CDN and Chromebook FPS remain unverified.
