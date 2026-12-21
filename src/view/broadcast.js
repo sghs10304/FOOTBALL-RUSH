@@ -1,6 +1,6 @@
 import {profile,card} from '../cards.js';
 import {shirts} from '../core/match.js';
-const names={kickoff:'킥오프',goalKick:'골킥',throw:'스로인',penalty:'페널티킥',freeKick:'프리킥',corner:'코너킥'};
+const names={indirect:'간접 프리킥',kickoff:'킥오프',goalKick:'골킥',throw:'스로인',penalty:'페널티킥',freeKick:'프리킥',corner:'코너킥'};
 const $=id=>document.getElementById(id);
 let previous,animation;
 export function broadcast(s){
@@ -8,13 +8,22 @@ export function broadcast(s){
  const city=!!s.guest;
  const hud=$('broadcast');hud.hidden=!m;
  document.getElementById('pitch').classList.toggle('official',!!m);
+ const info=$('official-note');
+ info.hidden=true;
  if(!m){previous=null;return;}
  function write(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
  write('team-a',city?'CITY':'RUSH');write('team-b',city?'RUSH':'CITY');
  write('half',m.period===3?'GOLDEN GOAL':m.period+'H');
  if(phase==='goal'&&previous!=='goal'+m.period)$('goals').animate([{transform:'translateY(-35%)',opacity:.2},{transform:'none',opacity:1}],290);
  write('goals',s.score+'  –  '+s.awayScore);
- write('watch',$('time').textContent);
+ write('watch',(m.added?'+'+m.added+'　':'')+$('time').textContent);
+ const notices=[];
+ if(m.card?.until>s.tick)notices.push((m.card.color==='red'?'🟥 퇴장':'🟨 경고')+'　#'+shirts[m.card.id]);
+ if(m.advantage)notices.push('어드밴티지');
+ if(s.hold?.hands)notices.push('GK　'+Math.max(0,Math.ceil(8-s.hold.time))+'초');
+ if(m.restart?.ready)notices.push(names[m.restart.kind]);
+ if(s.setKick)notices.push(names[s.setKick]);
+ if(notices.length){write('official-note',notices.join('　·　'));info.hidden=false;}
  hud.classList.toggle('city-first',city);
  const cd=Math.max(0,((city?s.cityDefense:s.rushDefense)||0)-s.tick)/60;
  write('recovery',s.counter&&cd>0?'수비 회복  '+cd.toFixed(1)+'초':'');

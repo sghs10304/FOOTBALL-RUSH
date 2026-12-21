@@ -1,7 +1,11 @@
+import {stat} from './ratings.js';
 import {FIELD,PLAYER,clamp} from './config.js';
 
 function dribbleSpeed(p){
- return p.sprinting ? (p.close ? 6.6 : PLAYER.sprintSpeed) : (p.close ? 4.15 : PLAYER.speed);
+ if(!p.role)return p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):p.close?4.15:PLAYER.speed;
+ const pace=1+(stat(p,'speed')-80)*.005;
+ const freshness=.83+.17*Math.min(1,p.stamina/28);
+ return (p.sprinting?(p.close?6.6:9.65):p.close?4.15:PLAYER.speed)*pace*freshness*(p.onBall&&!p.close?.955:1);
 }
 
 export function move(p,mx,mz,sprint,dt,close=false,coast=false){
@@ -12,12 +16,15 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   mx=p.vx;mz=p.vz;
   sprint=p.sprinting;close=p.close;
  }
+ if(p.stagger>0){mx*=.5;mz*=.5;sprint=false;}
+ if(p.down>0){mx=mz=0;sprint=false;coast=false;}
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
  p.inputX=mx;p.inputZ=mz;
  p.sprinting=!!sprint&&moving&&p.stamina>5;
  p.close=!!close&&moving;
- const drain=p.sprinting?PLAYER.staminaDrain: -PLAYER.staminaRecovery;
+ const effort=Math.hypot(p.vx,p.vz)/9.65,fitness=stat(p,'endurance')/80;
+ const drain=!p.role?(p.sprinting?PLAYER.staminaDrain:-PLAYER.staminaRecovery):p.sprinting?(2+13*effort**2.25)/fitness:-(moving?Math.max(.5,5-6*effort):10)*fitness;
  p.stamina=clamp(p.stamina+(p.close? -Math.max(5,drain+4):-drain)*dt,0,100);
 
  const speed=Math.hypot(p.vx,p.vz);
@@ -27,7 +34,8 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  // Brake as a vector. Diagonal input has the same acceleration budget as axial input.
  const brake=!coast&&(!moving||alignment<.36||speed>cap+.1);
  const weight=p.onBall&&!p.close&&!p.receive;
- const acc=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
+ const base=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
+ const acc=!p.role?base:base*(p.burst?1:(brake?.84:.67)*(1+(stat(p,brake?'balance':'acceleration')-80)*.009)*(brake?1:1-.30*Math.min(speed/10,1)));
  const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
  const f=Math.min(1,dt*acc*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
  if(coast){
@@ -45,7 +53,7 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
   if(!p.receive&&Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
-  const rate=p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed);
+  const rate=(p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed))*(p.role?1+(stat(p,'agility')-80)*.007:1);
   p.turn=clamp(angle,-rate*dt,rate*dt);
   if(speed>2.6&&Math.abs(angle)>.62&&!p.plant){
    p.plant=.16;p.plantSide=-Math.sign(angle);p.plantYaw=p.yaw;
@@ -64,9 +72,9 @@ export function contact(p,b,settle){
  const speed=Math.hypot(p.vx,p.vz);
  const cutting=(b.ownerId!==p.id&&speed>5)||p.brake>0||Math.abs(p.turn)>.025;
  const long=p.sprinting&&!p.close;
- const period=cutting?.083:speed<4&&!p.close?.133:p.close?.15:long?25/60:.25;
+ const period=(cutting?.083:speed<4&&!p.close?.133:p.close?.15:long?25/60:.25)*(p.role?1+(80-stat(p,'dribble'))*.003:1);
  const running=Math.hypot(p.inputX,p.inputZ)>.05;
- const lead=cutting?.49:p.close?(p.sprinting?.58:.46):long?.76:.65;
+ const lead=(cutting?.49:p.close?(p.sprinting?.58:.46):long?(p.role?.87:.76):.65)*(p.role?1+(80-stat(p,'control'))*.005:1);
  const cap=dribbleSpeed(p);
  const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
  const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
@@ -77,7 +85,7 @@ export function contact(p,b,settle){
  const x=p.x-b.x+Math.sin(angle)*lead+fz*side;
  const z=p.z-b.z+Math.cos(angle)*lead-fx*side;
  const ax=p.inputX*cap-p.vx,az=p.inputZ*cap-p.vz;
- const ramp=Math.hypot(ax,az)/(period*(p.onBall&&!p.close?(cutting?29:18.5):cutting?32:24));
+ const ramp=Math.hypot(ax,az)/(period*(p.onBall&&!p.close?(cutting?24:p.role?13:18.5):cutting?32:p.role?17:24));
  const avg=ramp>1?.5/ramp:1-.5*ramp;
  const drag=long&&!cutting?1.85:1.2;
  const gain=(drag/Math.expm1(drag*period)+drag)*(1+drag/120);

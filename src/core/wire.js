@@ -1,5 +1,5 @@
 // Wire order is shared by the worker and the viewer. Omit private AI caches.
-const fields='id role away x z vx vz yaw stamina brake burst challenge close dribble followTackle followTime foot jockey kick kickDir plant plantSide plantYaw pushPose reach receive scoop shield stride throwIn throwMotion followThrow trick turn pushCooldown sprinting run identity jump'.split(' ');
+const fields='id role away x z vx vz yaw stamina brake burst challenge close dribble followTackle followTime foot jockey kick kickDir plant plantSide plantYaw pushPose reach receive scoop shield stride throwIn throwMotion followThrow trick turn pushCooldown sprinting run identity jump strike strikeFoot stagger down yellow'.split(' ');
 const pack=p=>fields.map(k=>p[k]??0);
 const unpack=row=>Object.fromEntries(fields.map((k,i)=>[k,row[i]]));
 export function packet(s){

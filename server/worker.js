@@ -1,3 +1,4 @@
+import {shapeKey} from '../src/core/shape.js';
 import {GOAL_SECONDS} from '../src/core/match.js';
 import {lineup,applySquad} from '../src/core/roster.js';
 import {packet} from '../src/core/wire.js';
@@ -7,7 +8,7 @@ const origin='https://sghs10304.github.io';
 export default {
  async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.5.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'2.0.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
   if(req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});
   if(url.pathname==='/rooms'&&req.method==='GET'){
    return directory(env).fetch('https://internal/list');
@@ -18,11 +19,11 @@ export default {
  }
 };
 const directory=env=>env.ROOMS.get(env.ROOMS.idFromName('public-lobby'));
-const pulses=['skill','passTap','run','tackle','slide'];
+const pulses=['manualSwitch','skill','passTap','run','tackle','slide'];
 export function clean(raw){
  const cmd={stickyAim:true};
  for(const k of ['x','z','skillSide'])cmd[k]=[-1,1].includes(raw[k])?raw[k]:0;
- for(const k of ['curve','gesture','press','jockey','tackle','slide','duel','shield','push','close','sprint','passDown','passTap','run'])
+ for(const k of ['manualSwitch','contain','rush','curve','gesture','press','jockey','tackle','slide','duel','shield','push','close','sprint','passDown','passTap','run'])
   cmd[k]=raw[k]===true;
  if(['shoot','through','pass','cross'].includes(raw.action))cmd.action=raw.action;
  if(['curve','drive','lob','chip'].includes(raw.modifier)&&
@@ -80,7 +81,7 @@ export class Room {
      if(msg.resume||!!msg.create!==!this.seats.length)return ws.close(4001,'missing');
      if(this.seats.length>=2)return ws.close(4002,'full');
      if(!this.seats.length)this.public=msg.public===true;
-     seat={token:msg.token,side:this.seats.length,squad:lineup(msg.squad)};
+     seat={token:msg.token,side:this.seats.length,shape:shapeKey(msg.shape),squad:lineup(msg.squad)};
      this.seats.push(seat);
     }
     const old=seat.ws;
@@ -118,7 +119,7 @@ export class Room {
  reset(){
   this.game=Object.assign(createState({match:true}),{duel:true,remoteId:17});
   this.game.match.restart.wait=2.5;
-  for(const p of this.seats){p.skip=null;p.again=false;applySquad(this.game,p.squad,!!p.side);}
+  for(const p of this.seats){p.skip=null;p.again=false;applySquad(this.game,p.squad,!!p.side,p.shape);}
  }
  broadcast(data){for(const p of this.seats)if(p.ws)send(p.ws,data);}
  stop(){clearInterval(this.timer);this.timer=null;}

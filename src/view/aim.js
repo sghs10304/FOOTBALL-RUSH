@@ -52,7 +52,7 @@ export function buildAim(scene,canvas){
   const receiver=s.players.find(q=>q.id===plan.receiver);
   if(receiver){
    target.visible=true;
-   target.position.set(receiver.x,.06,receiver.z);
+   target.position.set(plan.x??receiver.x,.06,plan.z??receiver.z);
   }
   if(placing&&restart.target){
    target.visible=true;target.position.set(plan.x,.059,plan.z);

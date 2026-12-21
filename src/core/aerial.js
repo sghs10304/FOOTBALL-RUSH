@@ -1,4 +1,5 @@
-import {BALL,STEP,clamp} from './config.js';
+import {stat,footFor} from './ratings.js';
+import {FIELD,BALL,STEP,clamp} from './config.js';
 import {touch} from './match.js';
 
 // Integrate a copy with the same fixed steps as live play, including spin.
@@ -26,35 +27,49 @@ const gap=(p,b)=>Math.hypot(p.x-b.x,p.z-b.z);
 export function prepareHeaders(s,input,guest){
  const b=s.ball;
  for(const p of [...s.players,...s.rivals]){
-  p.jump=p.leap>0?.47*Math.sin(Math.PI*p.leap/32):0;
+  p.jump=p.leap>0?(.44+(stat(p,'jump')-75)*.004)*Math.sin(Math.PI*p.leap/32):0;
   if(p.leap>0)p.leap--;
  }
  if(b.ownerId!=null||b.y<.85||s.tick-(s.headerAt??-100)<32)return false;
  const target=intercept(b,2.08);
- if(target.y<1.55&&b.y<1.55)return false;
+ if(target.y<.76&&b.y<.76)return false;
  for(const [away,team,keys,id] of [[false,s.players,input,s.activeId],[true,s.rivals,guest,s.remoteId]]){
   const human=!away||s.duel;
   const player=human?team.find(q=>q.id===id):team.slice().sort((a,c)=>gap(a,target)-gap(c,target))[0];
   if(!player||player.challenge||player.stun>0)continue;
-  if(human?(keys.action==='shoot'||keys.tackle):!!s.match?.pass&&Math.abs(target.z)>14){
+  if(human?(keys.action==='shoot'||keys.contain):!!s.match?.pass&&Math.abs(target.z)>14){
    player.headUntil=s.tick+32;player.headSide=keys.x||0;
   }
-  if(player.headUntil>=s.tick&&!player.leap&&target.time<=.27&&gap(player,target)<1+target.time*7){
+  if(target.y>=1.54&&player.headUntil>=s.tick&&!player.leap&&target.time<=.27&&gap(player,target)<1+target.time*7){
    player.leap=32;
   }
  }
  return true;
 }
+export function airStrike(p,b){
+ const d=gap(p,b);
+ if(d>.96||b.y<.72||b.y>2.58||b.vy>0)return null;
+ if(b.y>=1.54)return p.leap&&Math.abs(b.y-1.71-p.jump)<.31&&Math.hypot(d,b.y-1.71-p.jump)<.83?'header':null;
+ if(Math.cos(p.yaw)*(p.away?1:-1)<-.55&&b.y>1.15&&stat(p,'volley')>=80&&d<.78)return 'overhead';
+ if(b.y>1.09&&Math.hypot(p.vx,p.vz)>4.6&&d>.48)return 'diving';
+ return d<.84?'volley':null;
+}
 export function header(s){
  const b=s.ball;
- if(b.ownerId!=null||b.vy>0||b.y<1.54||b.y>2.46||s.controlLock>0||s.tick-(s.headerAt??-100)<32)return;
- const distance=p=>Math.hypot(gap(p,b),b.y-1.71-p.jump);
- const p=[...s.players,...s.rivals].filter(q=>q.leap&&q.headUntil>=s.tick&&Math.abs(b.y-1.71-q.jump)<.31&&distance(q)<.83)
+ if(b.ownerId!=null||b.vy>0||b.y<.72||b.y>2.58||s.controlLock>0||s.tick-(s.headerAt??-100)<32)return;
+ const distance=p=>gap(p,b)-stat(p,'strength')*.0025-(p.jump||0)*.24;
+ const p=[...s.players,...s.rivals].filter(q=>q.headUntil>=s.tick&&airStrike(q,b))
   .sort((a,c)=>distance(a)-distance(c))[0];
  if(!p)return;
  const side=p.away?-1:1,shoot=-side*b.z>10;
- const dx=side*2.45*p.headSide-b.x,dz=-side*28-b.z,d=Math.max(.1,Math.hypot(dx,dz));
- const v=shoot?20:16,t=d/v;
+ const type=airStrike(p,b),head=type==='header'||type==='diving';
+ const pressure=[...s.players,...s.rivals].some(q=>q.away!==p.away&&gap(q,p)<1.55);
+ const rating=stat(p,head?'heading':'volley');
+ const miss=(100-rating)*.044+(pressure?2.35:0)+(type==='overhead'?.8:0);
+ const dx=side*(2.45*(p.headSide||0)+miss*Math.sin(s.tick*.73+p.id))-b.x,dz=-side*28-b.z,d=Math.max(.1,Math.hypot(dx,dz));
+ const v=shoot?(head?14:20)+.095*(rating-70)-(pressure?1.8:0):16,t=d/v;
+ p.strike=type;p.strikeFoot=footFor(p,b);p.kick=.34;p.kickDir=Math.atan2(dx,dz);
+ if(type==='overhead'||type==='diving')p.stagger=.6;
  touch(s,p);
  if(s.match){
   if(shoot){s.match.stats[p.id].shots++;s.match.shotAt=s.tick;}
@@ -62,8 +77,31 @@ export function header(s){
  }
  if(p.away)s.remoteId=p.id;else{s.activeId=p.id;if(shoot)s.attempts++;}
  Object.assign(b,{vx:v*dx/d,vz:v*dz/d,vy:shoot?clamp((1.15-b.y)/t+4.905*t,-4,4):5,spin:0,controlled:false,ownerId:null});
- p.yaw=Math.atan2(dx,dz);
+ if(type!=='overhead')p.yaw=Math.atan2(dx,dz);
  Object.assign(s,{counter:!!p.away,headerAt:s.tick,passTarget:null,meet:null,charge:0,action:null,
   status:shoot?(p.away?'awayShot':'shot'):'clear',challengeUntil:s.tick+10,controlLock:.24,
-  kickEvent:{tick:s.tick,pass:false,header:true,power:.8,id:p.id,x:b.x,y:b.y,z:b.z}});
+  kickEvent:{tick:s.tick,pass:false,header:head,type,power:.8,id:p.id,x:b.x,y:b.y,z:b.z}});
+}
+// Posts and crossbar. Sweep this tick so a hard shot cannot tunnel through.
+export function hitFrame(b,from){
+ const half=FIELD.length/2,post=FIELD.goalWidth/2,R=BALL.radius+.06;
+ for(const line of [-half,half]){
+  if(Math.abs(b.z-line)>1.5&&Math.abs(from.z-line)>1.5)continue;
+  for(const x of [-post,post])if((from.y+b.y)/2<FIELD.goalHeight+R&&bounce(b,from,'x','vx',x,line,R))return true;
+  if(Math.min(Math.abs(from.x),Math.abs(b.x))<=post&&bounce(b,from,'y','vy',FIELD.goalHeight,line,R))return true;
+ }
+ return false;
+}
+function bounce(b,from,a,va,ca,cz,R){
+ const da=b[a]-from[a],dz=b.z-from.z,oa=from[a]-ca,oz=from.z-cz;
+ const q=da*da+dz*dz,k=oa*da+oz*dz,c=oa*oa+oz*oz-R*R,disc=k*k-q*c;
+ if(q<1e-12||k>=0||disc<0)return false;
+ const t=c<=0?0:(-k-Math.sqrt(disc))/q;
+ if(t>1)return false;
+ const pa=from[a]+da*t,pz=from.z+dz*t,len=Math.hypot(pa-ca,pz-cz)||1,na=(pa-ca)/len,nz=(pz-cz)/len;
+ const into=b[va]*na+b.vz*nz;
+ if(into>=0)return false;
+ b[va]-=1.65*into*na;b.vz-=1.65*into*nz;b.spin=0;
+ b[a]=ca+na*(R+.001);b.z=cz+nz*(R+.001);
+ return true;
 }

@@ -1,3 +1,4 @@
+import {stat} from './ratings.js';
 import {FIELD,clamp} from './config.js';
 
 export function sendRunner(s,p,x,z){
@@ -39,7 +40,7 @@ export function receive(p,b,input,held){
  const soft=input.close||!length;
  const lead=soft?.42:Math.min(1.22,.53+speed*.021+(input.sprint?.27:0));
  const gain=soft?7.2:8.2;
- const carry=soft?.018:.055;
+ const carry=(soft?.018:.055)*(1+(86-stat(p,'control'))*.02)*(speed>16?1.6:1);
  b.vx=(p.x+Math.sin(angle)*lead-b.x)*gain+p.vx*.56+b.vx*carry;
  b.vz=(p.z+Math.cos(angle)*lead-b.z)*gain+p.vz*.56+b.vz*carry;
  b.vy=Math.max(0,-b.vy*.09);b.spin=0;b.touchDrag=soft?4:1.8;

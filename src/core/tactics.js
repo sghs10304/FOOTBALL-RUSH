@@ -1,3 +1,5 @@
+import {challenge} from './rules.js';
+import {stat} from './ratings.js';
 import {move,contact} from './movement.js';
 import {chase,possess,separate} from './opposition.js';
 import {feed,touch,restart} from './match.js';
@@ -12,11 +14,11 @@ const closest=(team,b)=>team.reduce((a,c)=>gap(a,b)<gap(c,b)?a:c);
 
 function support(s,q,team,enemies,dt){
  const b=s.ball,dir=q.away?1:-1,m=s.match;
- const forward=q.role==='ST',back=q.role==='DF';
- const wide=q.role==='LM'?-1:q.role==='RM'?1:0;
+ const forward=['ST','LW','RW'].includes(q.role),back=q.role==='DF';
+ const wide=q.baseX!=null?Math.sign(q.baseX):q.role==='LM'?-1:q.role==='RM'?1:0;
  const fast=s.tick<m.transition;
- let x=wide?wide*8.6+b.x*.16:back?b.x*.43:-b.x*.38;
- let z=b.z+dir*(back?-10:forward?9:fast?6:2.3);
+ let x=wide?(q.baseX||wide*8.6)+b.x*.16:back?b.x*.43:-b.x*.38;
+ let z=b.z+dir*(back?-10:forward?9:fast?6:q.role==='CM'?.6:2.3);
  if(q.run){
   z=q.run.end;x=q.run.x;
   if(s.tick>=q.run.until||dir*(z-q.z)<.45)q.run=null;
@@ -32,7 +34,7 @@ function support(s,q,team,enemies,dt){
    const path=Math.min(...enemies.map(e=>lane(b,point,e)));
    const room=Math.min(...enemies.map(e=>gap(e,point)));
    const spacing=Math.min(...team.filter(t=>t!==q).map(t=>gap(t,point)));
-   const score=Math.min(3,path)*1.6+Math.min(5,room)+Math.min(5,spacing)-Math.hypot(sx,sz)*.57-gap(point,q)*.12;
+   const score=Math.min(3,path)*stat(q,'vision')*.02+Math.min(5,room)+Math.min(5,spacing)-Math.hypot(sx,sz)*.57-gap(point,q)*.12;
    if(score>best){best=score;q.space=point;}
   }
  }
@@ -80,7 +82,7 @@ function defendShape(s,team,enemies,active,dt){
   active&&gap(active,b)<4?active:closest(available,b);
  const threats=enemies.filter(e=>e.id!==b.ownerId).sort((a,c)=>(c.z-a.z)*dir);
  const spare=available.filter(q=>q!==pressure);
- const anchor=spare.find(q=>q.role==='DF')||spare.reduce((a,c)=>dir*a.z>dir*c.z?a:c);
+ const anchor=spare.find(q=>q.role==='DF')||spare[0];
  const carrier=enemies.find(t=>t.id===b.ownerId);
  for(const q of available){
   let x,z;
@@ -93,16 +95,16 @@ function defendShape(s,team,enemies,active,dt){
    x=b.x+b.vx*.17;z=b.z+b.vz*.17+dir*.36;
    if(s.tick<s.match.openUntil&&!s.counter)z=Math.min(-5,z-2.5);
   }else if(q===anchor){
-   q.task='cover';x=b.x*.65;z=dir*clamp(dir*b.z+6,6,24.6);
-   if(dir*b.z>7&&gap(pressure,b)>2.1){
+   q.task='cover';x=b.x*.65+(q.baseX||0)*.4;z=dir*clamp(dir*b.z+6,6,24.6);
+   if(dir*b.z>7&&pressure&&gap(pressure,b)>2.1){
     x=b.x*.9;z=b.z+dir*clamp(1.1+dir*b.vz*.25,1.1,3.4);
    }
   }else{
-   const target=threats.reduce((a,c)=>gap(a,q)<gap(c,q)?a:c);
+   const target=threats.length?threats.reduce((a,c)=>gap(a,q)<gap(c,q)?a:c):carrier||b;
    threats.splice(threats.indexOf(target),1);
    q.task='mark';
-   x=target.x*.71+b.x*.29;z=target.z*.71+b.z*.29+dir*1.1;
-   if(!b.controlled&&lane(b,{x:b.x+b.vx*.5,z:b.z+b.vz*.5},q)<2.5){
+   x=target.x*.65+b.x*.19+(q.baseX||0)*.16;z=target.z*.71+b.z*.29+dir*1.1;
+   if(!b.controlled&&lane(b,{x:b.x+b.vx*.5,z:b.z+b.vz*.5},q)<2.5*stat(q,'awareness')/80){
     x=b.x+b.vx*.23;z=b.z+b.vz*.23;q.task='intercept';
    }
   }
@@ -128,14 +130,7 @@ export function tactics(s,p,dt,defender){
   for(let j=0;j<i;j++)separate(group[i],group[j]);
  if(carrier&&b.ownerId===carrier.id){
   for(const q of defense){
-   const late=q===p?q.challenge==='slide'&&q.until-s.tick<23:
-    q.task==='press'&&gap(q,carrier)<.73&&Math.hypot(q.vx,q.vz)>5.7&&carrier.trick;
-   const behind=(carrier.x-q.x)*carrier.vx+(carrier.z-q.z)*carrier.vz>1;
-   if(late&&behind&&gap(q,carrier)<.78&&gap(q,b)>1.02){
-    const penalty=Math.abs(carrier.x)<10&&carrier.z*(s.counter?1:-1)>17;
-    restart(s,penalty?'penalty':'freeKick',s.counter,carrier.x,carrier.z);
-    return;
-   }
+   if(challenge(s,q,carrier))return;
   }
  }
  if(b.y>.62)return;
@@ -154,7 +149,7 @@ export function tactics(s,p,dt,defender){
   return;
  }
  for(const q of defense){
-  if(q.stun>s.tick)continue;
+  if(q.stun>s.tick||q.down>0)continue;
   const d=gap(q,b);
   let reach=q===p?q.jockey?.82:.49:q.id===s.helper?.98:.78;
   if(q===p&&p.challenge){
@@ -167,6 +162,12 @@ export function tactics(s,p,dt,defender){
   }
   if(carrier?.shield&&gap(q,carrier)<d)reach*=.42;
   if(carrier?.trick)reach*=.58;
+  const key=q.challenge==='stand'?'stand':q.challenge==='slide'?'slide':carrier?'mark':'intercept';
+  reach*=1+(stat(q,key)-75)*.004;
+  if(q===p&&q.contain&&!carrier&&d<1.18&&Math.abs(b.z)>15){
+   touch(s,q);Object.assign(b,{vx:(q.x>0?-1:1)*5,vz:q.away?19:-19,vy:6,controlled:false,ownerId:null});
+   q.kick=.34;q.kickDir=q.away?0:Math.PI;s.controlLock=.26;s.status='clear';return;
+  }
   if(d<reach){
    possess(s,q);touch(s,q);return;
   }

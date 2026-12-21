@@ -16,11 +16,11 @@ function score(){
  Object.assign(s.ball,{x:0,z:-28.2,y:.3,vz:-20});
  boundary(s,0,-27.95);return s;
 }
-test('static portraits exist for all roles, with stable IDs and no invented ratings',()=>{
+test('static portraits exist for all roles, with stable IDs and calculated ratings',()=>{
  assert.equal(Object.keys(cards).length,14);
  for(const c of Object.values(cards)){
   assert.ok(statSync(c.portrait).size>500);
-  assert.equal(c.rating,null);
+  assert.ok(c.rating>=1&&c.rating<=99);
   if(roster[c.id])assert.ok(statSync(portrait(c.id,17)).size>500);
   if(roster[c.id])assert.equal(roster[c.id][0],c.name);
  }

@@ -1,12 +1,32 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.6.0.
+Original low-poly 3D browser football game. REAL FOOTBALL v2.0.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
 The frontend is static and can be served from GitHub Pages root. Three.js is loaded at a pinned version from jsDelivr; an internet connection and WebGL 2 are required.
 
 ## Play
-Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: close control. E + Space: quick close control. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: send a teammate forward. S without possession switches player. S during shot charge cancels into a scoop turn; passing automatically switches to the receiver. R restarts the match or resets training positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
+Attack to the right with the arrows. E sprints. Space keeps touches close. C shields and H pushes the ball ahead. Use Shift with arrows for skills. Tap Q to request a run. Hold and release D for a shot, or press S while charging D to fake it. D automatically selects an aerial finish from ball height, orientation and movement.
+
+| Key | Attack | Defence | Keeper holding ball |
+| --- | --- | --- | --- |
+| S | Short pass | Switch | Roll |
+| W | Through ball | Hold to rush keeper | Drop to feet |
+| A | Loft / cross | Slide | Throw long |
+| D | Shoot | Pressure / clear | Punt |
+| C | Shield | Jockey / challenge | — |
+| Space | Close control | Standing tackle | — |
+| Q | Run | Second defender | — |
+| Shift + arrows | Skill | Directional switch | — |
+
+Z+S drives a pass, Q+W lifts a through ball and Z+A crosses low. Z+D curls a shot and Q+D chips it. On corners aim with arrows, use A to cross, Space+A to keep it low, Z to reverse spin, S to play short or D to shoot. Enter skips offline goal scenes. Online skips require both votes. F toggles fullscreen.
+
+## Squad and match rules
+Open My Team, choose a shape and click a slot. Filter or sort the pool and place a player, or drag between slots. Save commits the four field identities to the existing `rush.lineup` key and the formation to `rush.shape`. Invalid data falls back to the original four and 1-2-1. Cards use game-specific ratings. Red cards only affect this match.
+
+The keeper has eight seconds in hand before an opposing corner. A deliberate teammate pass is played with the feet. Illegal handling in the box gives an indirect free kick. A second yellow removes the player. A keeper dismissal or fewer than three remaining players ends the match. Added time is capped at 12 seconds per half with up to 2.4 seconds for a final attack. The offline goal replay stores up to 180 samples. Online play keeps the shared goal clock.
+
+For online play use matching v2 frontend and Worker builds. The join payload adds a validated formation, and new defensive inputs need the updated Worker. Updating static assets alone leaves the server on its existing rules. This branch does not deploy either component.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
@@ -17,17 +37,14 @@ Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: 
 - `tests/`: dependency-free simulation tests; run `npm test`.
 
 ## Night League
-Play four outfielders and one goalkeeper per side on a 56 × 34 m pitch. Two 90-second periods use a live-ball clock with automatic breaks. A tied match ends on the next goal. The view stays oriented to attack right. Restarts, attacking last touches, free kicks and penalties follow simplified small-sided rules. No offside, cards or substitutions. Throw-ins, corners and goal kicks restart automatically. Attacking free kicks and penalties are controlled by the player.
+Play four outfielders and one goalkeeper per side on a 56 × 34 m pitch. Two 90-second periods use a live-ball clock with automatic breaks. A tied match ends on the next goal. The view stays oriented to attack right. Restarts, attacking last touches, free kicks and penalties follow simplified small-sided rules. No offside or in-match substitutions. Players control their own throws, corners and goal kicks. Attacking free kicks and penalties are controlled by the player.
 - B switches between match and practice. R starts over. T switches to timed drills and ends the current match.
 - A shot or pass reaches full charge in 0.70 s. Power shots use ticks 28 to 31 of 42.
 - Match report includes both teams, goals, shots, passes, saves, recoveries and time in possession including loose-ball transitions. MVP is the highest rated player. Ratings are game-specific.
 - Core modules match.js and tactics.js handle match state and team decisions separately from the WebGL renderer.
 
-## Next steps
-- Chromebook hardware profiling and match playtests.
-- Player profiles and online team play.
-
-No player assets are taken from existing games. This is an original training-ground prototype, not a full football match. No live server or accounts yet.
+## Historical release notes
+Earlier controls and feature limits below describe their respective versions. The current controls are listed above.
 
 ## Run & Cut (v0.7.0)
 

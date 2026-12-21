@@ -1,4 +1,4 @@
-import {loadSquad} from './squad.js';
+import {loadShape,loadSquad} from './squad.js';
 import {timeline} from './smoothing.js';
 import {unpackFrame} from './core/wire.js';
 import {reverseField} from './core/duel.js';
@@ -32,7 +32,7 @@ export function setupOnline(start,home,clear){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
   timeout=setTimeout(()=>sock.close(),resume?8000:28000);
-  ping=null;sock.onopen=()=>send({type:'join',presentation:1,squad:loadSquad(),token,create,resume,public:create&&$('public-room').checked});
+  ping=null;sock.onopen=()=>send({type:'join',presentation:1,squad:loadSquad(),shape:loadShape(),token,create,resume,public:create&&$('public-room').checked});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);

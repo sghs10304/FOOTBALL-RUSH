@@ -411,3 +411,48 @@
  #network button{padding:4px}
  .official #referee{top:33%;padding:6px 14px}
 }
+
+/* Real Football */
+#squad{width:min(1180px,98vw);height:min(880px,96dvh);padding:16px 22px;overflow:auto}
+#squad[open]{display:flex;flex-direction:column}
+.squad-top{display:flex;align-items:center;gap:16px;margin:6px 0 12px;flex-wrap:wrap}
+#squad h2{margin:0}
+#overall{margin-right:auto;color:#87ffdb;font:italic 900 18px system-ui}
+#squad .squad-grid{grid-template-columns:1fr;min-height:385px;flex:1}
+#squad .squad-grid.expanded{grid-template-columns:1.4fr 1fr;gap:15px}
+#squad .squad-grid:not(.expanded) section{display:none}
+#squad .squad-grid section{overflow:auto;min-width:0;padding:4px}
+#squad .formation{position:relative;display:block;background:radial-gradient(circle at 50% 50%,#1c715a33 0 13%,#ccfff844 13% 13.3%,transparent 13.4%),linear-gradient(transparent 49.8%,#ccfff844 49.9% 50.1%,transparent 50.2%),repeating-linear-gradient(#104641 0 10%,#10504a 10% 20%);box-shadow:inset 0 0 75px #01102099;container-type:size}
+#squad .formation:before,#squad .formation:after{content:'';position:absolute;left:30%;width:40%;height:15%;border:1px solid #b0fff44a;top:0}
+#squad .formation:after{top:auto;bottom:0}
+#squad .formation>*:nth-child(n){width:min(24cqw,21cqh);position:absolute;translate:-50% -50%;z-index:1}
+#squad .formation.dragging button{outline:2px dashed #91ffdc}
+#squad [data-id],#squad [data-slot]{touch-action:none;user-select:none}
+#squad img{pointer-events:none}
+#squad .ghost{position:fixed;z-index:10;translate:-50% -50%;width:85px;pointer-events:none;opacity:.87}
+#squad .bench{max-height:none}
+#squad aside{display:grid;grid-template-columns:30% 1fr;gap:10px;padding:10px}
+#squad aside .face{width:100%}
+#squad details,.numbers{grid-column:1/-1;font-size:12px}
+#squad summary{cursor:pointer;padding:8px 0}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;color:#bdcbe2}
+.numbers span{padding:5px;background:#22324d}
+.numbers b{color:#abffe9;float:right}
+#squad .filters input{width:42%}
+#squad footer{margin-top:10px}
+.face small b{font-size:15cqw}
+@media(max-width:780px){
+ #squad{padding:10px}
+ #squad .squad-grid.expanded{grid-template-columns:1fr;grid-template-rows:360px auto;overflow:auto}
+ #squad .squad-grid section{overflow:visible}
+ .squad-top{gap:7px}
+ #squad h2,#overall{font-size:14px}
+ #squad .squad-grid{min-height:280px}
+ #squad .formation>*:nth-child(n){width:min(22cqw,21cqh)}
+}
+.defense .touch-actions :is([data-control=cross],[data-control=close]){display:none}
+@media(pointer:coarse) and (max-height:540px){.touch-actions{grid-template-columns:repeat(5,1fr);max-width:244px}}
+#official-note,#replay{position:absolute;top:calc(4% + 43px);left:3%;z-index:9;padding:8px 14px;background:#0a142dee;color:#fff;font-size:13px;font-weight:800;border:0;border-left:3px solid #85fadd}
+#official-note{pointer-events:none}
+#replay{top:auto;bottom:6%;cursor:pointer}
+@media(pointer:coarse){#official-note{left:50%;translate:-50%;top:19%;font-size:11px}}

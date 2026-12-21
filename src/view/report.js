@@ -3,7 +3,7 @@ import {roster} from '../core/roster.js';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const clock=t=>pad(Math.floor(t/60))+':'+pad(t%60);
-const resets={kickoff:'킥오프',throw:'스로인',corner:'코너킥',goalKick:'골킥',freeKick:'프리킥',penalty:'페널티킥'};
+const resets={indirect:'간접 프리킥',kickoff:'킥오프',throw:'스로인',corner:'코너킥',goalKick:'골킥',freeKick:'프리킥',penalty:'페널티킥'};
 export const label=p=>roster[p.identity||p.id]?.[0]||(p.id>=17||p.id===1?'시티 ':'러시 ')+p.number+'번';
 const team=away=>away?'CITY':'RUSH';
 let rendered;
@@ -27,8 +27,8 @@ export function report(s){
  const [left,right]=document.querySelectorAll('.result-score b');
  left.textContent=team(!!s.guest);right.textContent=team(!s.guest);
  $('report').classList.toggle('city-first',!!s.guest);
- const win=s.score>s.awayScore;
- const title=$('outcome');title.textContent=win?'승리':'패배';title.classList.toggle('loss',!win);
+ const win=m.forfeit?m.stats[m.forfeit].away:s.score>s.awayScore;
+ const title=$('outcome');title.textContent=(m.forfeit?'몰수 ':'')+(win?'승리':'패배');title.classList.toggle('loss',!win);
  $('result-score').textContent=s.score+' – '+s.awayScore;
  $('result-phase').textContent=m.period===3?'GOLDEN GOAL  /  +'+clock(Math.floor(m.extra||0)):'FULL TIME  /  03:00';
  const mvp=m.ratings[0];
@@ -48,7 +48,7 @@ export function report(s){
  $('ratings').replaceChildren();
  for(const p of m.ratings){
   const row=document.createElement('div');row.className=p.away?'city':'rush';
-  for(const text of [p.role,label(p),p.role==='GK'?p.saves+' 선방':p.goals+'골 '+p.assists+'도움',p.rating.toFixed(1)]){
+  for(const text of [p.role,(p.red?'🟥 ':p.yellow?'🟨 ':'')+label(p),p.role==='GK'?p.saves+' 선방':p.goals+'골 '+p.assists+'도움',p.rating.toFixed(1)]){
    const el=document.createElement('span');el.textContent=text;row.append(el);
   }
   $('ratings').append(row);

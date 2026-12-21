@@ -1,6 +1,9 @@
-import {advanceFlight,intercept,prepareHeaders,header} from './aerial.js';
+import {advantage} from './rules.js';
+import {keeperTurn} from './possession.js';
+import {footFor,precision,stat} from './ratings.js';
+import {hitFrame,advanceFlight,intercept,prepareHeaders,header} from './aerial.js';
 import {distribution} from './restarts.js';
-import {reverseField,humanDefense} from './duel.js';
+import {reverseField,humanDefense,selectByDirection} from './duel.js';
 import {initMatch,trackPass,touch,clock,boundary,afterGoal} from './match.js';
 import {tactics} from './tactics.js';
 import {contest,cover,defendInput,defending} from './opposition.js';
@@ -12,7 +15,7 @@ import {passReceiver,passPlan,shotPlan,chargeTime,perfect} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-6,z:1},{id:11,x:6,z:0}];
 const makePlayer=({id,x,z})=>({id,x,z,skillStars:3,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,burst:0,pushCooldown:0,pushPose:0,pushBuffer:0,turn:0,brake:0,sprinting:false,close:false});
-export function activePlayer(s){if(s.match?.restart?.kind==="goalKick"&&!s.counter)return s.homeKeeper;return s.players.find(p=>p.id===s.activeId)||s.players[0];}
+export function activePlayer(s){if((s.hold||s.match?.restart?.kind==="goalKick")&&!s.counter)return s.homeKeeper;return s.players.find(p=>p.id===s.activeId)||s.players[0];}
 export function createState({goalkeeper=true,opposition=false,match=false}={}){const s={
  rivals:opposition?[{id:17,x:-3,z:-4},{id:21,x:4,z:-11}].map(q=>({...makePlayer(q),yaw:0})):[],
  counter:false,awayScore:0,challengeUntil:0,helper:null,keeper:goalkeeper?keeper():null,saves:0,cancelHeld:false,passHeld:false,tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,kickAim:Math.PI,kickEvent:null,missTimer:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};if(match)initMatch(s,makePlayer);return s;}
@@ -21,13 +24,24 @@ function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 export function aimedKick(s,p=activePlayer(s)){
  if(s.match?.restart?.manual)return distribution(s);
- if(s.action==='shoot')return shotPlan(s.ball,s.kickAim,s.modifier,s.charge);
+ if(s.action==='shoot'){
+  const plan=shotPlan(s.ball,s.kickAim,s.modifier,s.charge);
+  if(s.match){
+   const key=s.setKick==='penalty'?'penalty':s.setKick==='freeKick'?'freeKick':s.modifier==='curve'?'curve':s.ball.z>-11?'longShot':'finishing';
+   plan.speed*=1+(stat(p,'power')-85)*.0035;
+   plan.aim+=Math.sin((s.tick+p.id)*.29)*precision(p,s.ball,key)*(.108+(p.sprinting?.05:0));
+  }
+  return plan;
+ }
  const q=s.charge<1?passReceiver(s,p,s.kickAim,s.charge):null;
- return {...passPlan(s.ball,q,s.action,s.modifier,s.charge,s.kickAim),receiver:q?.id};
+ return {...passPlan(s.ball,q,s.action,s.modifier,s.charge,s.kickAim,s,p),receiver:q?.id};
 }
 function release(s,p){
  const b=s.ball,pass=s.action!=='shoot',plan=aimedKick(s,p);
  if((b.ownerId!==p.id&&dist(b,p)>1.38)||b.y>.7)return;
+ p.strikeFoot=footFor(p,b);
+ p.strike=plan.kind||(pass?s.action:s.modifier||((p.receive>0)?'first':Math.hypot(p.vx,p.vz)>4?'running':Math.abs(Math.sin(p.yaw-plan.aim))>.8?'outside':'shot'));
+ s.setKick=null;
  s.passTarget=plan.receiver??null;s.meet=null;
  if(s.match){
   if(pass)trackPass(s,p,s.players.find(q=>q.id===plan.receiver));
@@ -37,7 +51,7 @@ function release(s,p){
   s.passes++;
   if(plan.receiver){
    s.activeId=plan.receiver;
-   s.meet={x:plan.x,z:plan.z,until:s.tick+150,held:s.kickAim,air:plan.loft>0};
+   s.meet={x:plan.x,z:plan.z,until:s.tick+150,held:s.kickAim,air:plan.loft>2,kind:plan.kind};
   }
  }else{s.attempts++;s.lastShot=plan.speed;}
  s.kickEvent={tick:s.tick,pass,perfect:!pass&&s.modifier!=='chip'&&perfect(s.charge),power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};p.kickDir=plan.aim;
@@ -61,10 +75,10 @@ function touchBall(s,p,input){const b=s.ball;
  else contact(p,b,settle);
  touch(s,p);b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
-function simulateBall(s,dt){const b=s.ball,wasZ=b.z,oldX=b.x,ground=b.y<=BALL.radius+.001&&b.vy<=0;
+function simulateBall(s,dt){const b=s.ball,wasZ=b.z,oldY=b.y,oldX=b.x,ground=b.y<=BALL.radius+.001&&b.vy<=0;
  advanceFlight(b,dt,ground);
  if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
- if(s.match){boundary(s,oldX,wasZ);return;}
+ if(s.match){if(!hitFrame(b,{x:oldX,z:wasZ,y:oldY}))boundary(s,oldX,wasZ);return;}
  const line=FIELD.length/2,goal=Math.abs(b.x)<FIELD.goalWidth/2-BALL.radius&&b.y<FIELD.goalHeight-BALL.radius;
  if(s.counter&&wasZ<=line&&b.z>line&&goal){
   s.awayScore++;s.goalTimer=1.65;s.status='conceded';b.vx=b.vz=b.vy=0;b.ownerId=null;b.controlled=false;return;
@@ -110,6 +124,13 @@ export function step(s,input={},dt=STEP,guest={}){
  }
  if(s.match&&s.match.phase==='finished')return;
  s.tick++;
+ if(s.match){
+  if(s.setKick&&s.ball.ownerId!==s.match.last)s.setKick=null;
+  advantage(s);
+  for(const team of [s.players,s.rivals])for(const q of team){
+   q.stagger=Math.max(0,(q.stagger||0)-dt);q.down=Math.max(0,(q.down||0)-dt);
+  }
+ }
  if(s.match&&clock(s,dt,input,guest))return;
  s.elapsed+=dt;
  if(input.toggleAI&&!s.course){
@@ -130,6 +151,9 @@ export function step(s,input={},dt=STEP,guest={}){
   if(!s.goalTimer){if(s.match)afterGoal(s);else resetPositions(s);}
   return;
  }
+ if(s.hold){keeperTurn(s,input,guest,dt);return;}
+ s.rushHome=!!(s.counter&&input.rush);
+ s.rushAway=!!(s.duel&&!s.counter&&guest.rush);
  s.controlLock=Math.max(0,s.controlLock-dt);
  if(prepareHeaders(s,input,guest)){
   input={...input,tackle:false};guest={...guest,tackle:false};
@@ -137,6 +161,7 @@ export function step(s,input={},dt=STEP,guest={}){
  const flip=s.duel&&s.counter;
  if(flip){reverseField(s);[input,guest]=[guest,input];}
  const defense=defending(s);
+ if(defense&&input.manualSwitch)s.activeId=selectByDirection(s.players,s.activeId,input.x,input.z);
  if(input.gesture&&(s.action||s.ball.ownerId!==s.activeId))input={...input,skill:null};
  if(defense)input={...input,passDown:input.passDown||input.action==='pass',action:null,charge:false,push:false,run:false,skill:null,close:false};
  else if(input.gesture&&!input.action&&!s.action&&s.ball.ownerId===s.activeId){
@@ -170,11 +195,12 @@ export function step(s,input={},dt=STEP,guest={}){
  }
  // Keep meeting the pass when the next direction is entered just before impact.
  const arriving=s.meet&&dist(s.ball,p)<Math.max(2.1,Math.hypot(s.ball.vx,s.ball.vz)*.19);
+ if(s.meet?.kind==='through'||s.meet?.kind==='lob')input={...input,sprint:true};
  if(s.meet?.air&&s.passTarget===p.id){
    // Stay on the landing line. Keep the original input for the first touch.
    const point=intercept(s.ball,p.headUntil>=s.tick?2.08:BALL.radius);
    const flight=point.time,dx=point.x-p.x,dz=point.z-p.z;
-   const scale=Math.max(1.22,Math.hypot(dx,dz));
+   const scale=Math.max(s.meet.kind?.includes("ross")?2.4:1.22,Math.hypot(dx,dz));
    mx=dx/scale;mz=dz/scale;
    if(flight<.15){mx+=.12*(input.x||0);mz+=.12*(input.z||0);}
  }else if(s.meet && s.passTarget===p.id && ((!mx&&!mz)||arriving)){
@@ -238,6 +264,7 @@ export function step(s,input={},dt=STEP,guest={}){
    s.action=button;s.modifier=input.modifier||null;s.charge=0;
   }
   if(s.action===button){
+   s.lowCross=button==="cross"&&!!input.curve;
    s.modifier=input.modifier||s.modifier;
    s.charge=clamp(s.charge+dt/chargeTime,0,1);
    if(s.charge>1-1e-9)s.charge=1;
@@ -251,9 +278,9 @@ export function step(s,input={},dt=STEP,guest={}){
   if(flip)reverseField(s);
   if(s.kickEvent?.tick===s.tick)s.match.shotAt=s.tick;
  }else if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
- if(s.match?.phase==='restart')return;
+ if(s.match&&s.match.phase!=='live')return;
  header(s);
- defend(s,dt);
+ defend(s,dt);if(s.hold||s.match?.restart)return;
  const oldZ=b.z;
  simulateBall(s,dt);
  if(s.match&&s.match.phase!=='live')return;
