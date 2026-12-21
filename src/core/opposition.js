@@ -8,6 +8,22 @@ export function chase(p,x,z,dt,sprint=false,pace=1){
  const k=pace/Math.max(1.2,Math.hypot(dx,dz));
  move(p,dx*k,dz*k,sprint,dt);
 }
+// The pass has gone past its target or died, so whoever is waiting for it must go and get it.
+export function strayPass(s){
+ const b=s.ball,m=s.match?.pass;
+ if(!m||m.x==null||b.ownerId!=null||b.y>.62)return false;
+ return Math.hypot(b.vx,b.vz)<1.5||(m.x-b.x)*b.vx+(m.z-b.z)*b.vz<0&&Math.hypot(b.x-m.x,b.z-m.z)>1.25;
+}
+// Steering for a controlled player left without input: head for the ball.
+export function toBall(s,p){
+ const b=s.ball;
+ if(!s.match||s.controlLock>0||p.challenge||b.ownerId!=null&&b.ownerId!==p.id&&s.players.some(q=>q.id===b.ownerId))return null;
+ const gap=distance(p,b);
+ if(gap<(b.ownerId===p.id?1.05:.3))return null;
+ const lead=Math.min(.45,gap/10),dx=b.x+b.vx*lead-p.x,dz=b.z+b.vz*lead-p.z;
+ const d=Math.max(1,Math.hypot(dx,dz));
+ return {x:dx/d,z:dz/d,sprint:gap>3};
+}
 export function defending(s){return !s.course&&s.rivals.length>0&&!!s.counter;}
 export function possess(s,p){
  const b=s.ball;

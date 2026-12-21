@@ -7,7 +7,7 @@ import {distribution} from './restarts.js';
 import {reverseField,humanDefense,selectByDirection} from './duel.js';
 import {initMatch,trackPass,touch,clock,boundary,afterGoal} from './match.js';
 import {tactics} from './tactics.js';
-import {contest,cover,defendInput,defending} from './opposition.js';
+import {contest,cover,defendInput,defending,strayPass,toBall} from './opposition.js';
 import {keeper,defend} from './keeper.js';
 import {sendRunner,runForward,scoop,receive,skillMove} from './skills.js';
 import {newRun,checkCourse} from './course.js';
@@ -205,6 +205,8 @@ export function step(s,input={},dt=STEP,guest={}){
   if((mx||mz)&&Math.abs(Math.atan2(mx,mz)-s.meet.held)<.01)mx=mz=0;
   else s.meet.held=null;
  }
+ // A missed pass must not leave the receiver waiting at the old meeting point.
+ if(s.meet&&!s.meet.air&&strayPass(s)){s.meet=null;s.passTarget=null;}
  // Keep meeting the pass when the next direction is entered just before impact.
  const arriving=s.meet&&dist(s.ball,p)<Math.max(2.1,Math.hypot(s.ball.vx,s.ball.vz)*.19);
  if(s.meet?.kind==='through'||s.meet?.kind==='lob')input={...input,sprint:true};
@@ -233,7 +235,11 @@ export function step(s,input={},dt=STEP,guest={}){
  s.helper=defense&&input.press?nearest(s,p.id)?.id:null;
  for(const q of s.players)q.onBall=q===p&&hasBall;
  const skill=skillMove(s,p,input,dt,move);
- if(defense)defendInput(s,p,input,dt);
+ // Without movement input the player goes after the ball. Aim and buttons stay untouched.
+ const idle=!mx&&!mz&&!input.x&&!input.z&&!winding&&!input.jockey&&!input.contain&&!input.slide&&!input.tackle&&!input.duel;
+ const auto=idle?toBall(s,p):null;
+ if(auto){mx=auto.x;mz=auto.z;input={...input,sprint:input.sprint||auto.sprint};}
+ if(defense)defendInput(s,p,auto?{...input,x:mx,z:mz}:input,dt);
  else{p.jockey=false;p.challenge=null;}
  if(!defense){
  if(p.scoop>0){

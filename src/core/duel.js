@@ -1,4 +1,4 @@
-import {defendInput} from './opposition.js';
+import {defendInput,toBall} from './opposition.js';
 
 // Both players attack towards negative Z in their own view. Keep IDs stable
 // so tackles, assists and replays still refer to the same footballer.
@@ -44,6 +44,8 @@ export function humanDefense(s,input,dt){
  else if(input.passTap)s.remoteId=alternate().id;
  const d=s.rivals.find(q=>q.id===s.remoteId);
  d.task='human';s.helper=input.press?alternate().id:null;
- defendInput(s,d,{...input,x:-(input.x||0),z:-(input.z||0)},dt);
+ const busy=input.x||input.z||input.jockey||input.contain||input.slide||input.tackle||input.duel;
+ const auto=busy?null:toBall(s,d);
+ defendInput(s,d,auto?{...input,...auto}:{...input,x:-(input.x||0),z:-(input.z||0)},dt);
  return d;
 }
