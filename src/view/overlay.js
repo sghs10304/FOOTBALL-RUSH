@@ -21,7 +21,14 @@ function panel(el,p){
   el.innerHTML='<img alt="" src="'+portrait(c.id,p.id)+'"><div><small>'+(p.yellow?'🟨 ':'')+p.role+'　 /　 '+shirts[p.id]+'</small><strong>'+c.short+'</strong><i></i></div>';
   el.animate([{opacity:.28,transform:'translateY(5px)'},{opacity:1,transform:'none'}],200);
  }
- el.querySelector('i').style.transform='scaleX('+((p.stamina??100)/100)+')';
+ const bar=el.querySelector('i'),energy=p.stamina??100;
+ bar.style.transform='scaleX('+(energy/100)+')';
+ bar.style.background=energy<18?'#ff866b':energy<42?'#ffda65':'';
+ if(el.id==='local'&&p.role!=='GK'){
+  const caption=p.role+'　/　'+shirts[p.id]+'　'+Math.round(energy)+'%';
+  const text=(p.yellow?'🟨 ':'')+caption;
+  if(el.querySelector('small').textContent!==text)el.querySelector('small').textContent=text;
+ }
 }
 function map(s,p,next,foe){
  const c=ctx;
@@ -83,7 +90,7 @@ export function lowerThird(s){
   const count=g.own?'자책골':stat.goals===3?'해트트릭':stat.goals===2?'멀티골':stat.goals+'골';
   box.dataset.tone=g.period===3?'gold':diff===0?'tie':lead&&trailed?'comeback':lead?'lead':'normal';
   $('record').innerHTML=card(c.id,stat.role,stat.number,"",stat.id)+'<div><small>'+event+'　 /　'+(g.period===3?'ET':g.period+'H')+'　'+clock(g.second)+'</small><strong>'+stat.number+'　'+c.name+'</strong><b>'+(s.guest?'CITY':'RUSH')+'　'+s.score+' – '+s.awayScore+'　'+(s.guest?'RUSH':'CITY')+'</b><p>'+(stat.away!==!!s.guest?'CITY':'RUSH')+' · '+count+(a?'　도움 '+profile(a).name:'')+'</p></div>';
-  $('skip').disabled=s.duel&&g.tick==null;$('skip').textContent='건너뛰기　↵';
+  $('skip').disabled=s.duel&&g.tick==null;$('skip').textContent=s.duel?'세리머니 스킵 요청　↵':'세리머니 건너뛰기　↵';
  }
  if(g.tick!=null&&!g.own&&((stage===0&&t>.56)||(stage===1&&s.goalTimer<.8))){
   stage++;

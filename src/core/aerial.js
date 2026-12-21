@@ -1,3 +1,4 @@
+import {spend,fatigue} from './fitness.js';
 import {stat,footFor} from './ratings.js';
 import {FIELD,BALL,STEP,clamp} from './config.js';
 import {touch} from './match.js';
@@ -36,12 +37,12 @@ export function prepareHeaders(s,input,guest){
  for(const [away,team,keys,id] of [[false,s.players,input,s.activeId],[true,s.rivals,guest,s.remoteId]]){
   const human=!away||s.duel;
   const player=human?team.find(q=>q.id===id):team.slice().sort((a,c)=>gap(a,target)-gap(c,target))[0];
-  if(!player||player.challenge||player.stun>0)continue;
+  if(!player||player.wallPose||player.challenge||player.stun>0)continue;
   if(human?(keys.action==='shoot'||keys.contain):!!s.match?.pass&&Math.abs(target.z)>14){
    player.headUntil=s.tick+32;player.headSide=keys.x||0;
   }
   if(target.y>=1.54&&player.headUntil>=s.tick&&!player.leap&&target.time<=.27&&gap(player,target)<1+target.time*7){
-   player.leap=32;
+   player.leap=32;spend(player,1.6);
   }
  }
  return true;
@@ -49,6 +50,7 @@ export function prepareHeaders(s,input,guest){
 export function airStrike(p,b){
  const d=gap(p,b);
  if(d>.96||b.y<.72||b.y>2.58||b.vy>0)return null;
+ if(b.y>=1.54&&b.y<1.86&&!p.leap&&d<.54)return 'header';
  if(b.y>=1.54)return p.leap&&Math.abs(b.y-1.71-p.jump)<.31&&Math.hypot(d,b.y-1.71-p.jump)<.83?'header':null;
  if(Math.cos(p.yaw)*(p.away?1:-1)<-.55&&b.y>1.15&&stat(p,'volley')>=80&&d<.78)return 'overhead';
  if(b.y>1.09&&Math.hypot(p.vx,p.vz)>4.6&&d>.48)return 'diving';
@@ -57,7 +59,7 @@ export function airStrike(p,b){
 export function header(s){
  const b=s.ball;
  if(b.ownerId!=null||b.vy>0||b.y<.72||b.y>2.58||s.controlLock>0||s.tick-(s.headerAt??-100)<32)return;
- const distance=p=>gap(p,b)-stat(p,'strength')*.0025-(p.jump||0)*.24;
+ const distance=p=>gap(p,b)+.055*fatigue(p)-stat(p,'strength')*.0025-(p.jump||0)*.24;
  const p=[...s.players,...s.rivals].filter(q=>q.headUntil>=s.tick&&airStrike(q,b))
   .sort((a,c)=>distance(a)-distance(c))[0];
  if(!p)return;

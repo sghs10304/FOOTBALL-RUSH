@@ -1,11 +1,13 @@
+import {exert,fatigue,spend} from './fitness.js';
 import {stat} from './ratings.js';
 import {FIELD,PLAYER,clamp} from './config.js';
 
 function dribbleSpeed(p){
- if(!p.role)return p.sprinting?(p.close?6.6:PLAYER.sprintSpeed):p.close?4.15:PLAYER.speed;
- const pace=1+(stat(p,'speed')-80)*.005;
- const freshness=.83+.17*Math.min(1,p.stamina/28);
- return (p.sprinting?(p.close?6.6:9.65):p.close?4.15:PLAYER.speed)*pace*freshness*(p.onBall&&!p.close?.955:1);
+ const pace=p.role?1+(stat(p,'speed')-80)*.005:1;
+ const sprint=p.role?9.65:PLAYER.sprintSpeed;
+ const top=p.sprinting?(p.close?6.6:sprint):p.close?4.15:PLAYER.speed;
+ return top*pace*(p.role&&p.onBall&&!p.close?.955:1)*(1-(p.sprinting?.14:.025)*fatigue(p));
+
 }
 
 export function move(p,mx,mz,sprint,dt,close=false,coast=false){
@@ -21,12 +23,8 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
  p.inputX=mx;p.inputZ=mz;
- p.sprinting=!!sprint&&moving&&p.stamina>5;
+ p.sprinting=!!sprint&&moving;
  p.close=!!close&&moving;
- const effort=Math.hypot(p.vx,p.vz)/9.65,fitness=stat(p,'endurance')/80;
- const drain=!p.role?(p.sprinting?PLAYER.staminaDrain:-PLAYER.staminaRecovery):p.sprinting?(2+13*effort**2.25)/fitness:-(moving?Math.max(.5,5-6*effort):10)*fitness;
- p.stamina=clamp(p.stamina+(p.close? -Math.max(5,drain+4):-drain)*dt,0,100);
-
  const speed=Math.hypot(p.vx,p.vz);
  const alignment=moving&&speed>.1?(p.vx*mx+p.vz*mz)/(speed*Math.min(1,length)):1;
  const reverse=alignment<-.45&&speed>1;
@@ -37,7 +35,7 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  const base=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
  const acc=!p.role?base:base*(p.burst?1:(brake?.84:.67)*(1+(stat(p,brake?'balance':'acceleration')-80)*.009)*(brake?1:1-.30*Math.min(speed/10,1)));
  const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
- const f=Math.min(1,dt*acc*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
+ const f=Math.min(1,dt*acc*(1-.09*fatigue(p))*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
  if(coast){
   // The next dribble touch must predict this same velocity, even mid-acceleration.
   const carryCap=dribbleSpeed(p);
@@ -46,6 +44,7 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   p.vx+=dx*f;p.vz+=dz*f;
  }
  if(!p.receive&&((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst)))p.touch=Math.min(p.touch,.035);
+ const start=p.sprinting&&!p.wasSprinting;
  p.wasSprinting=p.sprinting;
  p.brake=brake?Math.min(1,speed/6):0;
  p.turn=0;
@@ -53,15 +52,19 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
   if(!p.receive&&Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
-  const rate=(p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed))*(p.role?1+(stat(p,'agility')-80)*.007:1);
+  const rate=(1-.055*fatigue(p))*(p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed))*(p.role?1+(stat(p,'agility')-80)*.007:1);
   p.turn=clamp(angle,-rate*dt,rate*dt);
   if(speed>2.6&&Math.abs(angle)>.62&&!p.plant){
    p.plant=.16;p.plantSide=-Math.sign(angle);p.plantYaw=p.yaw;
   }
   p.yaw+=p.turn;
  }
+ const oldX=p.x,oldZ=p.z;
  p.x=clamp(p.x+p.vx*dt,-FIELD.width/2+.45,FIELD.width/2-.45);
  p.z=clamp(p.z+p.vz*dt,-FIELD.length/2+.45,FIELD.length/2-.45);
+ const actual=Math.hypot(p.x-oldX,p.z-oldZ)/Math.max(dt,.0001);
+ const top=p.role?9.65*(1+(stat(p,'speed')-80)*.005):PLAYER.sprintSpeed;
+ exert(p,actual,top,dt,p.plant===.16&&speed>4,start&&actual>.05);
  p.kick=Math.max(0,p.kick-dt);p.touch=Math.max(0,p.touch-dt);
 }
 
@@ -74,7 +77,7 @@ export function contact(p,b,settle){
  const long=p.sprinting&&!p.close;
  const period=(cutting?.083:speed<4&&!p.close?.133:p.close?.15:long?25/60:.25)*(p.role?1+(80-stat(p,'dribble'))*.003:1);
  const running=Math.hypot(p.inputX,p.inputZ)>.05;
- const lead=(cutting?.49:p.close?(p.sprinting?.58:.46):long?(p.role?.87:.76):.65)*(p.role?1+(80-stat(p,'control'))*.005:1);
+ const lead=(1+.045*fatigue(p))*(cutting?.49:p.close?(p.sprinting?.58:.46):long?(p.role?.87:.76):.65)*(p.role?1+(80-stat(p,'control'))*.005:1);
  const cap=dribbleSpeed(p);
  const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
  const angle=p.yaw+(cutting?clamp(p.turn*3,-.65,.65):0);
@@ -103,7 +106,7 @@ export function pushBall(s,p,input){
  const b=s.ball;
  if(!p.pushBuffer||p.pushCooldown>0||s.action||input.action||s.controlLock>0)return;
  const distance=Math.hypot(p.x-b.x,p.z-b.z);
- if(distance>1.18||b.y>.42||p.stamina<10||b.ownerId!==p.id)return;
+ if(distance>1.18||b.y>.42||b.ownerId!==p.id)return;
  const long=p.sprinting&&!p.close;
  const aim=Math.hypot(p.inputX,p.inputZ)>.1?Math.atan2(p.inputX,p.inputZ):p.yaw;
  const x=Math.sin(aim),z=Math.cos(aim);
@@ -112,7 +115,7 @@ export function pushBall(s,p,input){
  b.vx=x*speed;b.vz=z*speed;b.vy=0;b.spin=0;
  b.controlled=false;b.ownerId=null;
  p.dribble=false;p.pushBuffer=0;p.pushPose=.24;p.pushCooldown=long?.82:.52;
- p.stamina-=long?10:4;
+ spend(p,long?3:1);
  p.burst=long?.46:.24;
  p.touch=s.controlLock=long?.32:.2;
  s.status='push';

@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. REAL FOOTBALL v2.0.0.
+Original low-poly 3D browser football game. REAL FOOTBALL v2.0.1.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -19,14 +19,19 @@ Attack to the right with the arrows. E sprints. Space keeps touches close. C shi
 | Q | Run | Second defender | — |
 | Shift + arrows | Skill | Directional switch | — |
 
-Z+S drives a pass, Q+W lifts a through ball and Z+A crosses low. Z+D curls a shot and Q+D chips it. On corners aim with arrows, use A to cross, Space+A to keep it low, Z to reverse spin, S to play short or D to shoot. Enter skips offline goal scenes. Online skips require both votes. F toggles fullscreen.
+Z+S drives a pass, Q+W lifts a through ball and Z+A crosses low. Z+D curls a shot and Q+D chips it. On corners aim with arrows, use A to cross, Space+A to keep it low, Z to reverse spin, S to play short or D to shoot. Press Enter or use the on-screen button once to go from celebration to highlight, then again to resume. Either scene can play out by itself. Online matches omit highlights and require both votes for a celebration skip. F toggles fullscreen.
+
+## Energy and movement
+The number beside the local player name shows short-term energy. Sprinting, turning sharply at speed, jumping, tricks and challenges cost energy. Movement speed relative to individual top speed drives the drain. Release E to recover while running back. Stopping recovers energy faster. Restarts restore some energy. At half time the short-term meter fills and 45% of accumulated load carries over. Load affects recovery speed only.
+
+Speed penalties ease in below 42%. At empty energy the sprint cap is still 86% of fresh pace and regular movement retains 97.5%. Sprint, skills and defensive actions remain available. These values are tuned for the short 5v5 pitch.
 
 ## Squad and match rules
 Open My Team, choose a shape and click a slot. Filter or sort the pool and place a player, or drag between slots. Save commits the four field identities to the existing `rush.lineup` key and the formation to `rush.shape`. Invalid data falls back to the original four and 1-2-1. Cards use game-specific ratings. Red cards only affect this match.
 
 The keeper has eight seconds in hand before an opposing corner. A deliberate teammate pass is played with the feet. Illegal handling in the box gives an indirect free kick. A second yellow removes the player. A keeper dismissal or fewer than three remaining players ends the match. Added time is capped at 12 seconds per half with up to 2.4 seconds for a final attack. The offline goal replay stores up to 180 samples. Online play keeps the shared goal clock.
 
-For online play use matching v2 frontend and Worker builds. The join payload adds a validated formation, and new defensive inputs need the updated Worker. Updating static assets alone leaves the server on its existing rules. This branch does not deploy either component.
+For online play use matching v2.0.1 frontend and Worker builds. The join payload adds a validated formation, and new defensive inputs need the updated Worker. Updating static assets alone leaves the server on its existing rules. This branch does not deploy either component.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.

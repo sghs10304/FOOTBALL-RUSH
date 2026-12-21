@@ -91,6 +91,7 @@ function hud(){
  }
  if(restart&&!restart.away&&['freeKick','penalty'].includes(restart.kind))ui.message.textContent='방향키 조준 · D 슛 / S 패스';
  if(!restart&&state.ball.y>1&&state.ball.ownerId==null&&state.match?.phase==='live')ui.message.textContent='D 헤딩 · ↑↓ 방향 조절';
+ if(state.setKick&&!state.counter)ui.message.textContent=state.setKick==='indirect'?'간접 프리킥 · S 패스 또는 A 로빙':'방향키 조준 · D 슛 · Z+D 감아차기 · S 패스';
  if(state.hold&&!state.counter){
   passKey.textContent=state.hold.hands?'굴리기':'패스';
   ui.message.textContent=state.hold.hands?'S 굴리기 · A 긴 스로우 · D 드롭킥 · W 내려놓기':'골키퍼 발밑 · 방향키 이동 · S 패스 · D 킥';
@@ -120,7 +121,7 @@ $('again').onclick=()=>state.duel?online.again():newGame(true);
 $('practice').onclick=()=>state.duel?online.leave():newGame(false);
 function update(dt){
  if(!active||inspecting||($('guide').open&&!online.busy))return;
- if(replay.playing){replay.advance(dt);return;}
+ if(replay.playing){replay.advance(dt);if(!replay.playing)state.goalTimer=STEP;return;}
  const before=state.goalTimer;
  const input=state.match?.phase==='goal'||$('guide').open?{}:controls.read(activePlayer(state).yaw,state.counter);
  if(!online.busy){
@@ -136,6 +137,7 @@ function update(dt){
  }
  if(state.match&&phase!==state.match.phase){
   const next=state.match.phase;
+  if(next==='restart'&&phase==='live')sound.whistle(1);
   if(next==='break'||next==='finished')sound.whistle(next==='break'?2:3);
   if(next==='live'&&phase==='restart')sound.whistle(1);
  }
@@ -146,7 +148,13 @@ function update(dt){
 function render(dt){if(!active&&!inspecting)return;if(inspecting)return view.preview();const frame=replay.frame();
  $('replay').hidden=!frame;
  view?.render(frame||state,controls.yaw,dt,controls.closeView);
- if(frame){$('scorer').hidden=true;return;}
+ if(frame){
+  $('scorer').hidden=true;$('official-note').hidden=true;
+  const g=state.match.goalLog.at(-1);
+  const text='▶　'+(g?label(state.match.stats[g.id])+'　':'')+'하이라이트 건너뛰기　↵';
+  if($('replay').textContent!==text)$('replay').textContent=text;
+  return;
+ }
  hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){
  if(online.busy){acc=0;update(dt);}
@@ -199,7 +207,7 @@ import {lowerThird} from './view/overlay.js';
 function skip(){
  if(state.match?.phase!=='goal'||!active||inspecting||$('guide').open)return;
  controls.clear();
- if(!state.duel){replay.clear();state.goalTimer=STEP;return;}
+ if(!state.duel){replay.skip(state,STEP);canvas.focus();return;}
  online.skip(state.match.goalLog.at(-1).tick);
  $('skip').disabled=true;$('skip').textContent='상대 대기 중…';
 }

@@ -1,3 +1,4 @@
+import {releaseWall,holdWall,wallHit} from './wall.js';
 import {advantage} from './rules.js';
 import {keeperTurn} from './possession.js';
 import {footFor,precision,stat} from './ratings.js';
@@ -36,12 +37,23 @@ export function aimedKick(s,p=activePlayer(s)){
  const q=s.charge<1?passReceiver(s,p,s.kickAim,s.charge):null;
  return {...passPlan(s.ball,q,s.action,s.modifier,s.charge,s.kickAim,s,p),receiver:q?.id};
 }
+export function finishType(s,p,plan){
+ if(s.modifier)return s.modifier;
+ if(p.stagger>0||p.brake>.7&&Math.abs(p.turn)>.12)return 'offBalance';
+ if(s.tick-(s.ball.bounceAt??-100)<10&&s.ball.y<.62)return 'halfVolley';
+ if(p.receive>0)return 'first';
+ if(s.charge<.29&&s.ball.z< -13)return 'low';
+ if(Math.abs(Math.sin(p.yaw-plan.aim))>.8)return 'outside';
+ return Math.hypot(p.vx,p.vz)>4?'running':'shot';
+}
 function release(s,p){
  const b=s.ball,pass=s.action!=='shoot',plan=aimedKick(s,p);
  if((b.ownerId!==p.id&&dist(b,p)>1.38)||b.y>.7)return;
  p.strikeFoot=footFor(p,b);
- p.strike=plan.kind||(pass?s.action:s.modifier||((p.receive>0)?'first':Math.hypot(p.vx,p.vz)>4?'running':Math.abs(Math.sin(p.yaw-plan.aim))>.8?'outside':'shot'));
- s.setKick=null;
+ p.strike=pass?plan.kind||s.action:finishType(s,p,plan);
+ if(p.strike==='low')plan.loft*=.45;
+ if(p.strike==='offBalance'){plan.speed*=.9;plan.aim+=Math.sin(s.tick+p.id)*.068;}
+ releaseWall(s,!pass);s.setKick=null;
  s.passTarget=plan.receiver??null;s.meet=null;
  if(s.match){
   if(pass)trackPass(s,p,s.players.find(q=>q.id===plan.receiver));
@@ -77,8 +89,8 @@ function touchBall(s,p,input){const b=s.ball;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,oldY=b.y,oldX=b.x,ground=b.y<=BALL.radius+.001&&b.vy<=0;
  advanceFlight(b,dt,ground);
- if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
- if(s.match){if(!hitFrame(b,{x:oldX,z:wasZ,y:oldY}))boundary(s,oldX,wasZ);return;}
+ if(b.y<BALL.radius){if(b.vy< -1.9)b.bounceAt=s.tick;b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
+ if(s.match){if(wallHit(s,{x:oldX,y:oldY,z:wasZ}))return;if(!hitFrame(b,{x:oldX,z:wasZ,y:oldY}))boundary(s,oldX,wasZ);return;}
  const line=FIELD.length/2,goal=Math.abs(b.x)<FIELD.goalWidth/2-BALL.radius&&b.y<FIELD.goalHeight-BALL.radius;
  if(s.counter&&wasZ<=line&&b.z>line&&goal){
   s.awayScore++;s.goalTimer=1.65;s.status='conceded';b.vx=b.vz=b.vy=0;b.ownerId=null;b.controlled=false;return;
@@ -261,7 +273,7 @@ export function step(s,input={},dt=STEP,guest={}){
  if(button&&s.controlLock===0){
   if(!s.action&&b.y<.7&&(b.ownerId===p.id||dist(p,b)<1.25)){
    if(!winding)s.kickAim=(mx||mz)?Math.atan2(mx,mz):p.yaw;
-   s.action=button;s.modifier=input.modifier||null;s.charge=0;
+   p.strikeFoot=footFor(p,b);s.action=button;s.modifier=input.modifier||null;s.charge=0;
   }
   if(s.action===button){
    s.lowCross=button==="cross"&&!!input.curve;
@@ -279,6 +291,7 @@ export function step(s,input={},dt=STEP,guest={}){
   if(s.kickEvent?.tick===s.tick)s.match.shotAt=s.tick;
  }else if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
  if(s.match&&s.match.phase!=='live')return;
+ if(s.match?.wall)holdWall(s);
  header(s);
  defend(s,dt);if(s.hold||s.match?.restart)return;
  const oldZ=b.z;

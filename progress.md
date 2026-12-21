@@ -99,3 +99,16 @@ Based on main e9bb0fc. Retains the existing 22 portrait files and squad key. No 
 - Two browser contexts joined a locally bridged Room with rendering suppressed and manual server ticks. At tick 155 both entered live play. Guest W advanced the same keeper from depth 26.65 to 22.9 at tick 180 in mirrored coordinates. Node peers covered disconnect and resume. Production latency and mixed versions remain unverified.
 - A 1,800-step scripted run with packet generation every other tick averaged 2,728 vs 3,128 serialized characters per packet. Check bandwidth on a deployed test environment before rollout.
 - Follow up on real Chromebook and phone input, player-driven match balance, motion quality, and a live two-device Worker match. Keeper foot controls use simplified timing. Offline replay is intentionally excluded from network games.
+
+## 2026-12-21 · v2.0.1 · Match polish
+
+Started from 89916c5 after the v2 merge. No player art or saved squad changes. No production deploy.
+
+- Separated head, neck and wrist pivots. Blend joint rotations from a clean target pose, follow the ball, adapt stride to leg length and use the ball contact event for boot reach. The field-level outfield model batches the hand with the forearm. Detailed models and keepers keep an articulated hand. Added contextual low, off-balance and half-volley finishes.
+- Replaced the sprint cutoff with a smooth reserve curve. Accumulated load modifies recovery. The same functions drive both teams. The training test now checks a modest one-second cost and full recovery instead of requiring a loss over 15 points.
+- Staged player deceleration and end reactions separately from the authoritative restart. Adjusted defensive cover, marking and corner positioning. Added a timed jumping wall with swept ball contact and explicit AI free kick decisions.
+- Offline Enter or the visible button advances one goal scene at a time. Kept the online vote unchanged. Highlights remain offline. The replay uses the recorded shot, ball and goal end to frame its camera.
+- 150 Node tests passed. Joint poses are procedural. Naturalness across every avatar, prolonged device performance, real touch input and a live two-device Worker game remain unverified.
+- Straight-line core comparison, default slot 7, no ball or pitch boundaries, 60 steps/s. After six seconds of sprint the reserve changed from 5.00 to 57.62. After 20 seconds speed changed from 5.36 to 8.92 m/s. Three seconds of normal running then restored the reserve to 30.36 instead of 9.50. This is a controlled comparison, not a match average.
+- Ran scripted 60 Hz matches to completion in all five shapes (three AI, two local dual-input simulations). The 2-2 game reached a 2-1 result at tick 18,134 in extra time. No invalid positions or energy values detected.
+- Headless Chromium with software WebGL, local pinned Three.js, simulated keyboard and button inputs. Checked sprint and moving recovery, a seeded free kick blocked by the jumping wall, two staged goals and separate skips by Enter and click. The sampled sprint frame used 155 draws after batching, down from 171 in the first articulated build. This is not a device FPS measurement.
