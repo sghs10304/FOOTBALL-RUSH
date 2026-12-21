@@ -85,3 +85,17 @@ v0.5.2 – Kick rendering hotfix
 - Added texture reuse, baked turf variation, instanced crowd cutouts, reactive nets and optional shadow mapping. No changes to shot physics or input thresholds.
 - 124 tests passed. Local Chromium with Three r186 and software WebGL covered squad changes, studio, skips, all eight field identities in forced goal scenes, golden goal, report, rematch, quality modes and touch emulation at 844×390 and 390×844. The last crowd revision was sampled at 854×480 with 149 calls / 30,556 triangles in play and 40–48 calls for three close-ups. These are individual frames and are not FPS estimates.
 - Physical devices, extended memory behavior, public room discovery and live two-device Worker interoperability remain unverified. No deployment included.
+
+## 2026-12-21 · REAL FOOTBALL v2.0.0
+
+Based on main e9bb0fc. Retains the existing 22 portrait files and squad key. No merge from the separate priority-fixes branch. No Worker or Pages deployment.
+
+- Squad draft, five formations, player profiles, dominant foot, movement and stamina, through-ball lead and cross errors. Updated keyboard and touch mappings.
+- Keeper possession, rush, handling limits, discipline, free kicks, added time, frame collisions, contextual strikes and bounded offline replay. Server room carries shape and additional input flags.
+- Node suite passed 138/138. The new cases cover formation fallback, lead, keeper handling and distribution, restart decisions, dismissal, stoppage time, strike choice, replay wrap, two peers and reconnect.
+- Fixed runner at z = -9 m moving at -2 m/s, power 0.48. Ground S/W target separation along z rose from 3.56 m to 6.17 m. This measures targeting, not completion rate.
+- Same 60 scripted corner sequences across sides, aim and charge. Goals went from 10 on main to 30 in the first iteration. Tighter marking, pressure error, header speed and keeper positioning brought the count to 6. These scripted sequences do not estimate match-wide conversion.
+- Chromium with software WebGL, locally served pinned Three.js. Verified squad placement, mouse drag, save, applied 2-2 lineup, W with a runner, keeper S from seeded possession, staged free kick, forced goal, replay and skip. Checked 390×844 layout without real touch hardware. Sample match draw calls stayed at 148. Triangles measured 30,556 and 30,588 with different lineups. No hardware FPS claim.
+- Two browser contexts joined a locally bridged Room with rendering suppressed and manual server ticks. At tick 155 both entered live play. Guest W advanced the same keeper from depth 26.65 to 22.9 at tick 180 in mirrored coordinates. Node peers covered disconnect and resume. Production latency and mixed versions remain unverified.
+- A 1,800-step scripted run with packet generation every other tick averaged 2,728 vs 3,128 serialized characters per packet. Check bandwidth on a deployed test environment before rollout.
+- Follow up on real Chromebook and phone input, player-driven match balance, motion quality, and a live two-device Worker match. Keeper foot controls use simplified timing. Offline replay is intentionally excluded from network games.

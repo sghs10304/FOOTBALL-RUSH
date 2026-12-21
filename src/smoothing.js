@@ -4,14 +4,14 @@ export function timeline(){
  const frames=[];
  let cursor,last,previous;
  function push(s,now){
-  if(!previous||s.tick<=previous.tick||s.match.phase!==previous.match.phase||s.tick-previous.tick>18){
+  if(!previous||!!s.hold!==!!previous.hold||s.players.length!==previous.players.length||s.rivals.length!==previous.rivals.length||s.tick<=previous.tick||s.match.phase!==previous.match.phase||s.tick-previous.tick>18){
    frames.length=0;cursor=s.tick-4.5;last=now;
   }
   frames.push(s);if(frames.length>10)frames.shift();previous=s;
  }
  function sample(now){
   const s=previous;
-  if(!s||s.match.phase!=='live')return s;
+  if(!s||s.hold||s.match.phase!=='live')return s;
   const delay=s.tick-cursor;
   cursor=Math.min(s.tick+5,cursor+Math.max(0,now-last)*.06*Math.max(.88,Math.min(1.15,1+(delay-4.5)*.025)));
   last=now;

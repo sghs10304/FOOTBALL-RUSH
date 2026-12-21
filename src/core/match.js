@@ -20,33 +20,34 @@ export function initMatch(s,make){
   });
  }
  s.match={phase:'live',period:1,remaining:90,stats,held:[0,0],last:7,goalLog:[],restart:null,
-  pass:null,assist:null,transition:0,counts:{kickoff:0,corner:0,throw:0,goalKick:0,freeKick:0,penalty:0}};
+  pass:null,assist:null,transition:0,counts:{indirect:0,kickoff:0,corner:0,throw:0,goalKick:0,freeKick:0,penalty:0}};
  restart(s,'kickoff',false,0,0);
 }
 function resetPlayer(p,x,z){
- Object.assign(p,{jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
+ Object.assign(p,{strike:null,jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
   pushPose:0,pushBuffer:0,trick:null,shield:false,challenge:null,followTime:0,plant:0,scoop:0,stun:0,
   throwIn:false,throwMotion:0,followThrow:0,space:null,task:null,jockey:false,brake:0,turn:0,sprinting:false,close:false,readyAt:0,dribble:false,cooldown:0});
 }
 export function restart(s,kind,away,x,z){
+ s.hold=null;s.setKick=null;s.match.noHands=null;s.match.backpass=null;
  const m=s.match,dir=away?1:-1,team=away?s.rivals:s.players;
  const kick=kind==='kickoff',corner=kind==='corner',gk=kind==='goalKick';
- const foul=kind==='freeKick'||kind==='penalty';
+ const foul=['freeKick','penalty','indirect'].includes(kind);
  if(kind==='penalty'){x=0;z=dir*21;}
- else if(foul){x=clamp(x,-15,15);z=clamp(z,-25,25);}
+ else if(foul){x=clamp(x,-16.9,16.9);z=clamp(z,-27.8,27.8);}
  else if(gk){x=4*(Math.sign(x)||1);z=-dir*(half-3);}
  else if(corner){x=(side-.2)*(Math.sign(x)||1);z=dir*(half-.2);}
  else if(!kick){x=side*(Math.sign(x)||1);z=clamp(z,-half+1,half-1);}
- const taker=gk?(away?s.keeper:s.homeKeeper):team[kick||foul?0:x<0?1:2];
+ const taker=gk?(away?s.keeper:s.homeKeeper):(team[kick||foul?0:x<0?1:2]||team.at(-1));
  for(const group of [s.players,s.rivals])group.forEach((q,i)=>{
   const sign=q.away?-1:1;
-  let tx=startX[i],tz=sign*startZ[i];
+  let tx=q.baseX??startX[i],tz=sign*(q.baseZ??startZ[i]);
   if(!kick){
-   tz=clamp(z*.71+sign*(startZ[i]-8),-24,24);
+   tz=clamp(z*.71+sign*((q.baseZ??startZ[i])-8),-24,24);
    tx=clamp(tx+x*.24,-13,13);
    if(corner){
     tz=dir*(q.away===away?[23,19,19,9]:[14,21,21,24])[i];
-    tx=[0,-5,5,1.8][i];
+    tx=[0,-5,5,q.away===away?1.8:.48][i];
     if(q.away===away&&i===3){tx=Math.sign(x)*11;tz=dir*23;}
    }
    if(kind==='penalty'){
@@ -58,6 +59,10 @@ export function restart(s,kind,away,x,z){
    }
    if(Math.hypot(tx-x,tz-z)<4)tx-=Math.sign(tx||1)*4;
   }
+  if((kind==='freeKick'||kind==='indirect')&&q.away!==away&&dir*z>8&&i<Math.min(2,group.length-1)){
+   const d=Math.max(.1,Math.hypot(x,dir*28-z));
+   tx=x*(1-4.7/d)+(i-.5)*.75;tz=z+(dir*28-z)*4.7/d;
+  }
   if(q===taker){tx=x*(corner||kind==='throw'?.96:1);tz=z-dir*.6;}
   resetPlayer(q,tx,tz);
  });
@@ -66,10 +71,10 @@ export function restart(s,kind,away,x,z){
  if(corner){taker.x=x+Math.sign(x)*.62;taker.z=z;taker.yaw=Math.atan2(-x,dir*23-z);}
  if(kind==='throw'){taker.yaw=-Math.sign(x)*Math.PI/2;taker.throwIn=true;taker.x=Math.sign(x)*17;taker.z=z;}
  Object.assign(s.ball,{x,z,y:kind==='throw'?1.93:BALL.radius,vx:0,vy:0,vz:0,spin:0,controlled:true,ownerId:taker.id,touchDrag:1.2});
- Object.assign(s,{counter:away,activeId:away?(kick?7:4):gk?4:taker.id,charge:0,action:null,modifier:null,helper:null,
+ Object.assign(s,{counter:away,activeId:away||gk?(kick?s.players[0]:s.players.at(-1)).id:taker.id,charge:0,action:null,modifier:null,helper:null,
   status:'restart',passTarget:null,meet:null,kickEvent:null,goalTimer:0,controlLock:0,cancelHeld:false,lastPush:false});
- if(s.duel)s.remoteId=away?(gk?24:taker.id):(kick?17:24);
- m.last=taker.id;m.shotAt=null;m.pass=m.assist=null;m.phase='restart';m.counts[kind]++;
+ if(s.duel)s.remoteId=away&&!gk?taker.id:(kick?s.rivals[0]:s.rivals.at(-1)).id;
+ m.indirect=kind==='indirect'?taker.id:null;m.last=taker.id;m.shotAt=null;m.pass=m.assist=null;m.phase='restart';m.counts[kind]++;
  const manual=(gk||corner||kind==='throw')&&(!away||s.duel);
  if(manual)s.kickAim=taker.yaw;
  m.restart={kind,away,x,z,manual,wait:manual?1.35:kick?1.95:1.8,taker:taker.id};
@@ -78,6 +83,7 @@ export function restart(s,kind,away,x,z){
 export function trackPass(s,from,to){
  const m=s.match;
  m.stats[from.id].passes++;
+ m.backpass=from.role!=='GK'?from.id:null;
  m.pass={from:from.id,to:to?.id,at:s.tick};
  m.last=from.id;m.assist=null;
  if(to&&from.role!=='DF'&&Math.abs(from.z)<23){
@@ -87,6 +93,8 @@ export function trackPass(s,from,to){
 export function touch(s,p){
  const m=s.match;
  if(!m||(m.last===p.id&&!m.pass))return;
+ if(p.id!==m.last){m.noHands=m.backpass=null;s.setKick=null;}
+ if(p.id!==m.indirect)m.indirect=null;
  const prev=m.stats[m.last];
  if(prev&&prev.away!==p.away){
   if(prev.role!=='GK')m.stats[p.id].tackles++;
@@ -113,13 +121,18 @@ function periodEnd(s){
  if(m.period===2&&s.score!==s.awayScore){finish(s);return;}
  m.phase='break';m.wait=4;s.status='break';s.charge=0;s.action=null;
 }
-// Only live play consumes the 90 seconds. A goal on the last tick counts.
+// Count only the running portion of a stoppage and return it once at the end.
+function delay(m,dt){
+ if(m.period===3||m.added||m.remaining<=0||m.remaining===90)return;
+ const amount=Math.min(m.remaining,dt*.65,12-(m.debt||0));
+ m.remaining-=amount;m.debt=(m.debt||0)+amount;
+}
 export function clock(s,dt,input={},guest={}){
  const m=s.match;
  if(m.phase==='finished')return true;
  if(m.phase==='break'){
   if((m.wait-=dt)<=0){
-   m.period++;m.remaining=m.period===3?0:90;
+   m.debt=m.added=m.grace=0;m.period++;m.remaining=m.period===3?0:90;
    for(const p of [...s.players,...s.rivals])p.stamina=Math.min(100,p.stamina+35);
    restart(s,'kickoff',m.period===2,0,0);
   }
@@ -127,22 +140,37 @@ export function clock(s,dt,input={},guest={}){
  }
  if(m.phase==='restart'){
   const r=m.restart;
+  if(r.kind!=='kickoff'&&!r.ready)delay(m,dt);
+  if(r.target&&r.ready){
+   const group=r.away?s.rivals:s.players;
+   for(const [i,q] of group.entries())if(q.id!==r.taker&&i!==3){
+    q.x+=clamp(r.target.x+(i===0?0:i===1?-3:3)-q.x,-dt*2,dt*2);
+    q.z+=clamp(r.target.z-q.z,-dt*2,dt*2);
+   }
+  }
+  if(r.kind==='penalty'&&(s.duel||r.away)){
+   const k=r.away?s.homeKeeper:s.keeper,keys=r.away?input:guest;
+   k.x=clamp(k.x+(r.away?1:-1)*(keys.x||0)*dt*3,-3,3);
+   if(keys.action==='shoot'&&keys.x&&r.wait<.36){k.dive=-keys.x;k.recovery=.64;}
+  }
   if(r.manual||r.kind==='throw'){
    const p=prepare(s,r.away?guest:input,dt);
    if(!p)return true;
    if(r.manual){
     const plan=distribution(s),b=s.ball,team=r.away?s.rivals:s.players;
     const receiver=team.find(q=>q.id===plan.receiver);
-    trackPass(s,p,receiver);
+    const direct=s.action==='direct';
+    if(direct){m.stats[p.id].shots++;m.shotAt=s.tick;if(!r.away)s.attempts++;}
+    else trackPass(s,p,receiver);
     Object.assign(b,{vx:Math.sin(plan.aim)*plan.speed,vz:Math.cos(plan.aim)*plan.speed,vy:plan.loft,spin:plan.spin||0,controlled:false,ownerId:null});
     if(r.kind==='goalKick'||r.kind==='corner'){
      p.kick=.34;p.kickDir=plan.aim;
-     s.kickEvent={tick:s.tick,pass:true,power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};
+     s.kickEvent={tick:s.tick,pass:!direct,power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};
     }
     const next=receiver||team.filter(q=>q!==p).sort((a,c)=>Math.hypot(a.x-plan.x,a.z-plan.z)-Math.hypot(c.x-plan.x,c.z-plan.z))[0];
-    if(r.away)s.remoteId=next.id;else{s.activeId=next.id;s.passes++;}
+    if(r.away)s.remoteId=next.id;else{s.activeId=next.id;if(!direct)s.passes++;}
     s.passTarget=next.id;s.meet={x:plan.x,z:plan.z,until:s.tick+138,air:plan.loft>0};
-    s.charge=0;s.action=null;s.status='pass';s.controlLock=.22;
+    s.charge=0;s.action=null;s.status=direct?(r.away?'awayShot':'shot'):'pass';s.controlLock=.22;
     s.challengeUntil=s.tick+15;s.lostAt=s.tick;m.phase='live';m.restart=null;
     return true;
    }
@@ -155,13 +183,14 @@ export function clock(s,dt,input={},guest={}){
    const team=r.away?s.rivals:s.players;
    const taker=team.find(p=>p.id===r.taker)||(r.away?s.keeper:s.homeKeeper);
    taker.throwIn=false;
-   if(r.kind==='penalty'||r.kind==='freeKick'){
+   if(['penalty','freeKick','indirect'].includes(r.kind)){
+    s.setKick=r.kind;
     // The user keeps control on attacking free kicks. AI penalties are struck immediately.
     if(r.kind==='penalty'&&r.away&&!s.duel){
      const dx=(s.tick%2?1:-1)*(2.1+s.tick%9*.13);
      Object.assign(s.ball,{vx:dx*3.5,vz:24.5,vy:5,controlled:false,ownerId:null});
      taker.kick=.34;taker.kickDir=Math.atan2(dx,7);m.stats[taker.id].shots++;
-     s.status='awayShot';s.controlLock=.24;m.shotAt=s.tick;
+     s.setKick=null;s.status='awayShot';s.controlLock=.24;m.shotAt=s.tick;
     }
     return true;
    }
@@ -170,12 +199,18 @@ export function clock(s,dt,input={},guest={}){
     if(r.kind==='corner')receiver=team[0];
     if(r.kind==='goalKick')receiver=team[[1,2,3][m.counts.goalKick%3]];
     if(r.kind==='kickoff')receiver=team[[1,2,3,2,1][m.counts.kickoff%5]];
-    feed(s,taker,receiver,r.kind);
+    feed(s,taker,receiver&&receiver!==taker?receiver:team.find(q=>q!==taker),r.kind);
    }
   }
   return true;
  }
- if(s.goalTimer)return false;
+ if(s.goalTimer){delay(m,dt);return false;}
+ if(m.period!==3&&m.remaining<=1e-7&&!m.added&&m.debt>0){
+  m.remaining=m.added=Math.min(12,Math.ceil(m.debt));
+ }
+ if(m.added&&m.remaining<=1e-7&&(Math.abs(s.ball.z)>17||s.setKick)&&(m.grace||0)<2.4){
+  m.grace=(m.grace||0)+dt;return false;
+ }
  if(m.period!==3&&m.remaining<=1e-7){periodEnd(s);return true;}
  if(m.period!==3)m.remaining=Math.max(0,m.remaining-dt);
  else m.extra=(m.extra||0)+dt;
@@ -185,7 +220,7 @@ export function clock(s,dt,input={},guest={}){
 export function afterGoal(s){
  const m=s.match;
  if(m.period===3){finish(s);return;}
- if(m.remaining<1e-7){periodEnd(s);return;}
+ if(m.remaining<1e-7&&(!m.debt||m.added)){periodEnd(s);return;}
  restart(s,'kickoff',s.status==='goal',0,0);
 }
 export function feed(s,p,q,kind='pass'){
@@ -213,6 +248,7 @@ export function boundary(s,oldX,oldZ){
  const away=b.z>0;
  const x=oldX+tz*(b.x-oldX);
  if(Math.abs(x)+BALL.radius<FIELD.goalWidth/2&&b.y+BALL.radius<FIELD.goalHeight){
+  if(m.indirect===m.last){restart(s,'goalKick',!away,x,b.z);return;}
   if(away)s.awayScore++;else s.score++;
   const own=last.away!==away;
   if(!own)last.goals++;
@@ -220,7 +256,7 @@ export function boundary(s,oldX,oldZ){
   if(assist)m.stats[assist].assists++;
   let balance=0;
   const trailed=m.goalLog.some(g=>(balance+=g.away===away?1:-1)<0);
-  m.goalLog.push({away,own,assist,trailed,tick:s.tick,id:last.id,period:m.period,second:Math.floor(m.period===3?m.extra||0:90-m.remaining)});
+  m.goalLog.push({away,own,assist,trailed,tick:s.tick,id:last.id,period:m.period,second:Math.floor(m.period===3?m.extra||0:90+(m.added||0)-m.remaining)});
   m.phase='goal';s.goalTimer=GOAL_SECONDS;s.status=away?'conceded':'goal';
   s.action=null;s.charge=0;b.vx*=.28;b.vz*=.6;b.vy=Math.min(1,b.vy);b.ownerId=null;b.controlled=false;
  }else restart(s,last.away===away?'goalKick':'corner',!last.away,x,b.z);

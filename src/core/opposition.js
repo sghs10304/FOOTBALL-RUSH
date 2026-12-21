@@ -43,11 +43,15 @@ export function defendInput(s,p,input,dt){
   p.lunge=Math.hypot(input.x||0,input.z||0)>.1?Math.atan2(input.x||0,input.z||0):Math.atan2(dx,dz);
  }
  if(s.tick>=p.until)p.challenge=null;
- p.jockey=!!input.jockey;
+ p.jockey=!!input.jockey;p.contain=!!input.contain;
  if(p.challenge==='slide'){
   const speed=8*(p.until-s.tick)/27;
   p.vx=speed*Math.sin(p.lunge);p.vz=speed*Math.cos(p.lunge);p.yaw=p.lunge;
   move(p,0,0,false,dt,false,true);
+ }else if(input.contain&&!input.jockey){
+  const effort=clamp((r-.68)*1.15,0,1);
+  move(p,dx/r*effort,dz/r*effort,input.sprint,dt);
+  p.yaw=Math.atan2(dx,dz);
  }else if(input.jockey){
   const x=input.x||0,z=input.z||0;
   const auto=x||z?0:clamp((r-1.12)*.65,-.35,.9);

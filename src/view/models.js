@@ -81,13 +81,25 @@ export function animatePlayer(model,p,dt,charge=0){
    for(const arm of model.arms)arm.shoulder.rotation.x-=p.high*2.9;
   }
  }
+ if(p.mode==='hold'||p.mode==='catch'){
+  model.spine.rotation.x=.08;
+  for(const {shoulder,elbow} of model.arms){
+   shoulder.rotation.set(-.48,0,0);
+   elbow.rotation.x=-1.16;
+  }
+ }
+ if(p.stagger>0)model.spine.rotation.z=.39*Math.sin(p.stagger*9);
+ if(p.down>0){
+  const fall=Math.min(1,p.down*3,(.86-p.down)*6);
+  model.body.rotation.x=1.4*fall;model.body.position.y+=.13*fall;
+ }
  if(p.scoop>0){
   const turn=Math.sin(Math.PI*p.scoop/.27);
   model.spine.rotation.y+=turn*.72;
   model.legs[1].hip.rotation.z+=turn*.56;
   model.legs[1].hip.rotation.x-=turn*.81;
  }
- if(p.kick>0)model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
+ if(p.kick>0&&p.strike!=='overhead')model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
  model.shadow.position.set(p.x,.032,p.z);model.ring.position.set(p.x,.036,p.z);
 }
 export function buildBall(scene,radius){const root=new T.Group();scene.add(root);

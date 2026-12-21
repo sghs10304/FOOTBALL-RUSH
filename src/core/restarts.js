@@ -31,7 +31,8 @@ export function prepare(s,input,dt){
     s.kickAim=throwing?Math.atan2(inward*Math.max(.31,inward*dx),dz):Math.atan2(dx,-side*Math.max(.38,-side*dz));
    }
    if(r.armed&&input.action){
-    s.action=throwing?'throw':input.action==='pass'?'pass':'cross';
+    s.action=throwing?'throw':input.action==='pass'?'pass':r.target&&input.action==='shoot'?'direct':'cross';
+    r.low=!!(r.target&&input.close);
     s.charge=Math.min(1,s.charge+dt/chargeTime);
    }
    if((s.action&&!input.action)||(s.duel&&r.wait<=0)){
@@ -55,8 +56,8 @@ export function distribution(s){
  const r=s.match.restart,throwing=r.kind==='throw',low=s.action==='pass';
  if(r.target){
   const team=(r.away?s.rivals:s.players).filter(p=>p.id!==r.taker);
-  const target=low?team.find(p=>p.role==='DF'):r.target;
-  const {x,z}=target,dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz);
+  const target=low?(team.find(p=>p.role==='DF')||team.at(-1)):r.target;
+  const {x,z}=s.action==='direct'?{x:Math.sign(r.x)*1.4,z:(r.away?1:-1)*28}:target,dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz);
   const gap=p=>Math.hypot(p.x-x,p.z-z);
   const q=team.sort((a,b)=>gap(a)-gap(b))[0];
   const t=clamp(d/16+.32-.48*s.charge,.83,1.58);
@@ -65,7 +66,7 @@ export function distribution(s){
   const aim=Math.atan2(dx,dz)+spin*.42*(1+Math.expm1(-t)/t);
   const speed=low?d*BALL.rollingDrag+5+5*s.charge:d*BALL.drag/-Math.expm1(-BALL.drag*t);
   const loft=low?0:BALL.gravity*(t+1/60)/2+(1.94-BALL.radius)/t;
-  return {aim,speed,loft,spin,receiver:q.id,x,z,t};
+  return {aim,speed,loft:r.low?1.4:loft,spin,receiver:q.id,x,z,t};
  }
  const reach=throwing?5+14*s.charge:low?7+19*s.charge:16+24*s.charge;
  const fx=Math.sin(s.kickAim),fz=Math.cos(s.kickAim);

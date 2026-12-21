@@ -15,10 +15,10 @@ const nearest=(list,b,exclude)=>{
 };
 function panel(el,p){
  if(!p)return;
- const c=profile(p),key=p.id+'-'+c.id;
+ const c=profile(p),key=p.id+'-'+c.id+'-'+p.yellow;
  if(el.dataset.key!==key){
   el.dataset.key=key;
-  el.innerHTML='<img alt="" src="'+portrait(c.id,p.id)+'"><div><small>'+p.role+'　 /　 '+shirts[p.id]+'</small><strong>'+c.short+'</strong><i></i></div>';
+  el.innerHTML='<img alt="" src="'+portrait(c.id,p.id)+'"><div><small>'+(p.yellow?'🟨 ':'')+p.role+'　 /　 '+shirts[p.id]+'</small><strong>'+c.short+'</strong><i></i></div>';
   el.animate([{opacity:.28,transform:'translateY(5px)'},{opacity:1,transform:'none'}],200);
  }
  el.querySelector('i').style.transform='scaleX('+((p.stamina??100)/100)+')';
@@ -52,13 +52,13 @@ function marker(id,q,camera,name){
  if(el.textContent!==name)el.textContent=name;
 }
 export function overlay(s,camera){
- const m=s.match,play=!!m&&!['finished','break','goal'].includes(m.phase);
+ const m=s.match,play=!s.replay&&!!m&&!['finished','break','goal'].includes(m.phase);
  $('field-ui').hidden=!play;if(!play)return;
  const r=m.restart;
  const p=s.players.find(q=>q.id===s.activeId),foe=s.rivals.find(q=>q.id===s.remoteId)||nearest(s.rivals,s.ball);
  const next=s.ball.ownerId===p.id?null:nearest(s.players,s.ball,p.id);
- const active=r&&!r.away&&r.kind==='goalKick'?s.homeKeeper:p;
- const rival=r?.away&&r.kind==='goalKick'?s.keeper:foe;
+ const active=(s.hold&&!s.counter||r&&!r.away&&r.kind==='goalKick')?s.homeKeeper:p;
+ const rival=(s.hold&&s.counter||r?.away&&r.kind==='goalKick')?s.keeper:foe;
  panel($('local'),active);panel($('opponent'),rival);
  marker('above',active,camera,s.action?'':profile(active).short);
  marker('other',rival,camera,'');marker('next',r?null:next,camera,'');

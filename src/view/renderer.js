@@ -39,14 +39,14 @@ export function createRenderer(canvas){
   home.root.visible=home.shadow.visible=!!s.homeKeeper;
   if(s.homeKeeper)animatePlayer(home,s.guest?s.keeper:s.homeKeeper,dt);
   for(const m of players.values())m.root.visible=m.shadow.visible=m.ring.visible=false;
-  for(const p of (s.course?s.players:s.players.concat(s.rivals))){const key=p.id+':'+(p.identity||p.id);if(!players.has(key))players.set(key,buildPlayer(field,p.id,false,p.identity));const model=players.get(key);model.root.visible=model.shadow.visible=true;animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=p.id===s.activeId&&!(s.match?.restart?.kind==="goalKick"&&!s.counter);}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x+.19*b.y,.033,b.z-.19*b.y);
+  for(const p of (s.course?s.players:s.players.concat(s.rivals))){const key=p.id+':'+(p.identity||p.id);if(!players.has(key))players.set(key,buildPlayer(field,p.id,false,p.identity));const model=players.get(key);model.root.visible=model.shadow.visible=true;animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=!s.replay&&!s.hold&&p.id===s.activeId&&!(s.match?.restart?.kind==="goalKick"&&!s.counter);}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x+.19*b.y,.033,b.z-.19*b.y);
   if(s.match?.restart?.kind==='throw'){
    const model=players.get(s.match.restart.taker+':'+(s.players.concat(s.rivals).find(q=>q.id===s.match.restart.taker)?.identity||s.match.restart.taker));
    const palm=arm=>arm.elbow.localToWorld(new T.Vector3(0,-.307,0));
    ball.position.copy(palm(model.arms[0])).lerp(palm(model.arms[1]),.5);
   }
-  home.ring.visible=s.match?.restart?.taker===2&&!s.counter;
-  goalie.ring.visible=s.match?.restart?.taker===1&&!s.counter;
+  home.ring.visible=(s.hold?.id===2||s.match?.restart?.taker===2)&&!s.counter;
+  goalie.ring.visible=(s.hold?.id===1||s.match?.restart?.taker===1)&&!s.counter;
   const p=activePlayer(s);
   ballShadow.material.opacity=.32/(1+b.y*.42);
   ballShadow.scale.setScalar(.76+Math.min(.35,b.y*.09));
@@ -80,6 +80,13 @@ export function createRenderer(canvas){
    const t=Math.min(1,(2.1-s.goalTimer)*1.65, s.goalTimer*2.6);
    desired.lerp(new T.Vector3(8,3.2,-20*side),t);
    target.lerp(new T.Vector3(0,1,-28*side),t);
+  }
+  if(s.setKick&&!s.counter&&b.z<-7&&b.ownerId===p.id){
+   desired.set(b.x*1.12,4.7,b.z+8.8*zoom);target.set(b.x*.36,1,-27.4);
+  }
+  if(s.replay){
+   desired.set(13+b.x*.5,6.4,b.z+(b.z<0?7:-7));
+   target.set(b.x,.5+b.y*.55,b.z);
   }
   if(first){followPosition.copy(desired);look.copy(target);first=false;}
   const follow=1-Math.exp(-dt*(flight?10:7));

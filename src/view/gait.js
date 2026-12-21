@@ -15,6 +15,7 @@ function solve(leg,z,down,pitch){
 // Stance slides backwards in local space at ground speed. Recovery goes
 // heel-up, knee-forward, then reaches out before the next landing.
 export function poseRunner(m,p,dt){
+ if(m.body.rotation)m.body.rotation.x=0;
  const speed=Math.hypot(p.vx,p.vz);
  const blend=1-Math.exp(-dt*18);
  const run=sat(speed/8.7),brake=p.brake||0,effort=sat(speed/3);
@@ -75,8 +76,18 @@ export function poseRunner(m,p,dt){
  }
  if(p.kick>0){
   const strike=Math.sin(sat(p.kick/.34)*2.45);
-  const leg=m.legs[1];
-  leg.hip.rotation.x=mix(leg.hip.rotation.x,-1.28,strike);
+  const leg=m.legs[p.strikeFoot===-1?0:1];
+  const short=['pass','drive','through'].includes(p.strike);
+  const angle=short?-.8:p.strike==='running'?-1.46:p.strike==='volley'?-1.84:p.strike==='chip'?-1.05:-1.28;
+  leg.hip.rotation.x=mix(leg.hip.rotation.x,angle,strike);
+  if(short||p.strike==='curve')leg.ankle.rotation.y=(p.strikeFoot||1)*.57*strike;
+  if(p.strike==='outside')leg.ankle.rotation.y=-(p.strikeFoot||1)*.53*strike;
+  if(p.strike==='overhead'){
+   m.body.rotation.x=-2.15*strike;m.body.position.y+=1.5*strike;leg.hip.rotation.x=-2.25*strike;
+  }else if(p.strike==='diving'){
+   m.body.rotation.x=1.15*strike;m.body.position.y+=.31*strike;
+  }else if(p.strike==='header')m.spine.rotation.x=.48*strike;
+  else if(p.strike==='first')m.spine.rotation.y+=.47*strike;
   leg.knee.rotation.x=mix(leg.knee.rotation.x,.22,strike);
   leg.ankle.rotation.x=mix(leg.ankle.rotation.x,.55,strike);
  }
