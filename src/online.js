@@ -28,11 +28,12 @@ export function setupOnline(start,home,clear){
  function connect(create,resume=false){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
-  timeout=setTimeout(()=>sock.close(),9000);
+  timeout=setTimeout(()=>sock.close(),resume?5500:18000);
   sock.onopen=()=>send({type:'join',token,create,resume});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);
+   if(msg.ended){leave('방이 종료됐어요.');return;}
    if(msg.side!=null){
     clearTimeout(timeout);side=msg.side;retries=0;
     $('room-id').textContent=code;$('copy-room').disabled=false;
@@ -79,20 +80,6 @@ export function setupOnline(start,home,clear){
   for(const id of ['help','model','ai','reset'])$(id).disabled=true;
   notice('서버 연결 중…');connect(create);
  }
- async function probe(){
-  $('host').disabled=$('join').disabled=true;
-  $('availability').textContent='연결 확인 중…';
-  try{
-   const url=new URL('/health',endpoint);url.protocol=location.protocol;
-   const response=await fetch(url,{signal:AbortSignal.timeout(6000)});
-   if((await response.json()).game!=='football-rush')throw Error();
-   $('host').disabled=$('join').disabled=false;
-   $('availability').textContent='ONLINE 1 vs 1';
-  }catch{
-   $('availability').textContent='서버 연결 대기 · 다시 확인 ↻';
-  }
- }
- $('availability').onclick=probe;probe();
  if(valid(invite))$('room-code').value=invite;
  $('host').onclick=()=>join(true);$('join').onclick=()=>join(false);
  $('room-code').onkeydown=e=>{if(e.key==='Enter')join(false);};

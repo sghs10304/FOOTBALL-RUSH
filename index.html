@@ -1,43 +1,43 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Night League</title><link rel="stylesheet" href="./styles.css?v=1.2.0"><script type="importmap">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Night League</title><link rel="stylesheet" href="./styles.css?v=1.2.1"><script type="importmap">
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-    "./src/core/config.js": "./src/core/config.js?v=1.2.0",
-    "./src/core/course.js": "./src/core/course.js?v=1.2.0",
-    "./src/core/kicks.js": "./src/core/kicks.js?v=1.2.0",
-    "./src/core/movement.js": "./src/core/movement.js?v=1.2.0",
-    "./src/core/simulation.js": "./src/core/simulation.js?v=1.2.0",
-    "./src/input/controls.js": "./src/input/controls.js?v=1.2.0",
-    "./src/main.js": "./src/main.js?v=1.2.0",
-    "./src/view/aim.js": "./src/view/aim.js?v=1.2.0",
-    "./src/view/arena.js": "./src/view/arena.js?v=1.2.0",
-    "./src/view/course.js": "./src/view/course.js?v=1.2.0",
-    "./src/view/gait.js": "./src/view/gait.js?v=1.2.0",
-    "./src/view/impact.js": "./src/view/impact.js?v=1.2.0",
-    "./src/view/kit.js": "./src/view/kit.js?v=1.2.0",
-    "./src/view/models.js": "./src/view/models.js?v=1.2.0",
-    "./src/view/renderer.js": "./src/view/renderer.js?v=1.2.0",
-    "./src/core/keeper.js": "./src/core/keeper.js?v=1.2.0",
-    "./src/core/skills.js": "./src/core/skills.js?v=1.2.0",
-    "./src/view/head.js": "./src/view/head.js?v=1.2.0",
-    "./src/view/portrait.js": "./src/view/portrait.js?v=1.2.0",
-    "./src/view/studio.js": "./src/view/studio.js?v=1.2.0",
-    "./src/input/gestures.js": "./src/input/gestures.js?v=1.2.0",
-    "./src/core/opposition.js": "./src/core/opposition.js?v=1.2.0",
-    "./src/core/match.js": "./src/core/match.js?v=1.2.0",
-    "./src/core/tactics.js": "./src/core/tactics.js?v=1.2.0",
-    "./src/view/report.js": "./src/view/report.js?v=1.2.0",
-    "./src/core/restarts.js": "./src/core/restarts.js?v=1.2.0",
-    "./src/core/wire.js": "./src/core/wire.js?v=1.2.0",
-    "./src/core/duel.js": "./src/core/duel.js?v=1.2.0",
-    "./src/online.js": "./src/online.js?v=1.2.0"
+    "./src/core/config.js": "./src/core/config.js?v=1.2.1",
+    "./src/core/course.js": "./src/core/course.js?v=1.2.1",
+    "./src/core/kicks.js": "./src/core/kicks.js?v=1.2.1",
+    "./src/core/movement.js": "./src/core/movement.js?v=1.2.1",
+    "./src/core/simulation.js": "./src/core/simulation.js?v=1.2.1",
+    "./src/input/controls.js": "./src/input/controls.js?v=1.2.1",
+    "./src/main.js": "./src/main.js?v=1.2.1",
+    "./src/view/aim.js": "./src/view/aim.js?v=1.2.1",
+    "./src/view/arena.js": "./src/view/arena.js?v=1.2.1",
+    "./src/view/course.js": "./src/view/course.js?v=1.2.1",
+    "./src/view/gait.js": "./src/view/gait.js?v=1.2.1",
+    "./src/view/impact.js": "./src/view/impact.js?v=1.2.1",
+    "./src/view/kit.js": "./src/view/kit.js?v=1.2.1",
+    "./src/view/models.js": "./src/view/models.js?v=1.2.1",
+    "./src/view/renderer.js": "./src/view/renderer.js?v=1.2.1",
+    "./src/core/keeper.js": "./src/core/keeper.js?v=1.2.1",
+    "./src/core/skills.js": "./src/core/skills.js?v=1.2.1",
+    "./src/view/head.js": "./src/view/head.js?v=1.2.1",
+    "./src/view/portrait.js": "./src/view/portrait.js?v=1.2.1",
+    "./src/view/studio.js": "./src/view/studio.js?v=1.2.1",
+    "./src/input/gestures.js": "./src/input/gestures.js?v=1.2.1",
+    "./src/core/opposition.js": "./src/core/opposition.js?v=1.2.1",
+    "./src/core/match.js": "./src/core/match.js?v=1.2.1",
+    "./src/core/tactics.js": "./src/core/tactics.js?v=1.2.1",
+    "./src/view/report.js": "./src/view/report.js?v=1.2.1",
+    "./src/core/restarts.js": "./src/core/restarts.js?v=1.2.1",
+    "./src/core/wire.js": "./src/core/wire.js?v=1.2.1",
+    "./src/core/duel.js": "./src/core/duel.js?v=1.2.1",
+    "./src/online.js": "./src/online.js?v=1.2.1"
   }
 }
 </script></head>
 <body>
 <div class="shell">
- <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT LEAGUE</small></span></div><div class="mode"><i></i> 5 vs 5 <span>v1.2.0</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="model" class="subtle">선수 3D</button><button id="help" class="subtle">조작법</button></div></header>
+ <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT LEAGUE</small></span></div><div class="mode"><i></i> 5 vs 5 <span>v1.2.1</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="model" class="subtle">선수 3D</button><button id="help" class="subtle">조작법</button></div></header>
  <main class="pitch-wrap" id="pitch">
   <div id="studio" hidden>
    <div class="bio"><small>10 &nbsp; / &nbsp; FW &nbsp; · &nbsp; FRANCE</small><strong>K. MBAPPÉ</strong><span>178 cm &nbsp; · &nbsp; 75 kg</span></div>
@@ -69,7 +69,7 @@
    </div>
   </section>
   <div id="intro" class="overlay"><div class="intro-card"><span class="eyebrow">5 VS 5　 /　 90초 × 2　 /　 골든골</span><h1>NIGHT<br><em>LEAGUE</em></h1><p>B로 정식 경기와 자유 연습 전환 · 하늘색 구간에서 D를 놓으면 파워슛!<br>수비 중 Space 몸싸움 · D 태클 · A 슬라이딩 · C 견제 · Q 동료 압박</p><details id="keys"><summary>전체 조작법 보기</summary><div class="key-grid"><div><kbd>↑ ← ↓ →</kbd><span>이동 · Space + 방향키로 짧은 드리블</span></div><div><kbd>E</kbd><span>질주 · Space로 짧은 드리블 병행</span></div><div><kbd>D</kbd><span>슛 충전 중 S로 스쿱턴</span></div><div><kbd>S</kbd><span>패스 · 공 없을 때 선수 전환</span></div><div><kbd>Z + D</kbd><span>감아차기</span></div><div><kbd>W / A</kbd><span>침투 패스 / 로빙 패스</span></div><div><kbd>Q</kbd><span>직선 침투 요청</span></div><div><kbd>Z + S</kbd><span>강한 땅볼 패스</span></div><div><kbd>Q + W</kbd><span>로빙 침투 패스</span></div><div><kbd>Q + D</kbd><span>칩 슛</span></div><div><kbd>H / C</kbd><span>볼 보호 / 돌파</span></div><div><kbd>Shift + 방향키</kbd><span>오른쪽 진행 기준 ↑ / → ↑ / ← ↑ →</span></div></div></details><section id="lobby">
- <strong>친선전　<button id="availability">ONLINE 1 vs 1</button></strong>
+ <strong>친선전　<span>ONLINE 1 vs 1</span></strong>
  <div><button id="host">방 만들기</button><input id="room-code" maxlength="8" placeholder="방 코드 8자리" aria-label="방 코드" autocomplete="off" spellcheck="false"><button id="join">입장 ↗</button></div>
 </section>
 <section id="waiting" hidden><strong>초대 코드　<b id="room-id"></b></strong><button id="copy-room">링크 복사</button></section>
@@ -77,5 +77,5 @@
  <div id="network" hidden><span role="status" id="net-status"></span><button id="leave">나가기</button></div>
  </main>
  <footer><span>FOOTBALL RUSH <b> / </b> MATCH DAY</span><span>H 보호 · Shift 개인기 · M 선수 · V 시점 · T 타임어택 · R 재시작</span></footer>
-</div><script type="module" src="./src/main.js?v=1.2.0"></script>
+</div><script type="module" src="./src/main.js?v=1.2.1"></script>
 </body></html>

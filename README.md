@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.2.0.
+Original low-poly 3D browser football game. Night League v1.2.1.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -58,4 +58,4 @@ The two red outfield players press, cover and counter towards the left goal. Pre
 ## Online friendlies
 Use 방 만들기 to host, then share the invitation link or 8-character code. Each browser controls one team attacking to the right. Exiting ends the room. Sessions are ephemeral, with a 25-second grace period for a dropped connection in the same tab. No account or permanent match storage is used.
 
-The Pages frontend probes /health before enabling the room controls. Deploy server/worker.js with the included wrangler.jsonc (SQLite Durable Object binding ROOMS). Set the permitted Pages origin in the worker and the corresponding WSS endpoint in src/online.js together. The server accepts only input commands and sends views at 20 Hz. Local AI, practice and the model viewer work without a room server.
+The Pages frontend connects directly on room creation or join. The /health endpoint reports server availability. Deploy server/worker.js with the included wrangler.jsonc (SQLite Durable Object binding ROOMS). Set the permitted Pages origin in the worker and the corresponding WSS endpoint in src/online.js together. The server accepts only input commands and sends views at 20 Hz. Local AI, practice and the model viewer work without a room server.

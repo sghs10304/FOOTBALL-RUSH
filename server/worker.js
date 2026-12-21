@@ -5,7 +5,7 @@ const origin='https://sghs10304.github.io';
 export default {
  async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.2.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.2.1'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
   if(req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});
   if(!/^\/room\/[A-Z2-9]{8}$/.test(url.pathname)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')
    return new Response('Invalid room',{status:400});
@@ -94,8 +94,9 @@ export class Room {
  deadline(ms){clearTimeout(this.expire);this.expire=setTimeout(()=>this.end(),ms);}
  end(){
   this.stop();clearTimeout(this.expire);
+  this.broadcast('{"ended":true}');
   const seats=this.seats;this.seats=[];this.game=null;
-  for(const p of seats){const ws=p.ws;p.ws=null;ws?.close(4004,'ended');}
+  for(const p of seats){const ws=p.ws;p.ws=null;try{ws?.close(4004,'ended');}catch{}}
  }
  play(){
   this.stop();clearTimeout(this.expire);
