@@ -36,7 +36,7 @@ function release(s,p){
   s.passes++;
   if(plan.receiver){
    s.activeId=plan.receiver;
-   s.meet={x:plan.x,z:plan.z,until:s.tick+150,held:s.kickAim};
+   s.meet={x:plan.x,z:plan.z,until:s.tick+150,held:s.kickAim,air:plan.loft>0};
   }
  }else{s.attempts++;s.lastShot=plan.speed;}
  s.kickEvent={tick:s.tick,pass,perfect:!pass&&s.modifier!=='chip'&&perfect(s.charge),power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};p.kickDir=plan.aim;
@@ -45,12 +45,18 @@ function release(s,p){
  b.vx=Math.sin(aim)*speed;b.vz=Math.cos(aim)*speed;b.vy=loft;b.spin=spin;b.ownerId=null;b.controlled=false;
  s.controlLock=pass ? .23 : .38;p.kick=.34;s.status=pass?'pass':'shot';
 }
-function touchBall(s,p,input){const b=s.ball;if(s.controlLock>0||b.y>.48||p.touch>0)return;
+function touchBall(s,p,input){const b=s.ball;
+ const air=s.passTarget===p.id&&s.meet?.air;
+ if(s.controlLock>0||b.y>(air&&b.vy<=0?.78:.48)||p.touch>0)return;
  const distance=dist(p,b),speed=Math.hypot(p.vx,p.vz),ballSpeed=Math.hypot(b.vx,b.vz);
- if(distance>PLAYER.controlRadius||ballSpeed>20)return;
- if(s.passTarget===p.id && s.meet && (dist(b,s.meet)>1.25||(distance>.88&&(b.x-p.x)*b.vx+(b.z-p.z)*b.vz<0)))return;
+ if(distance>PLAYER.controlRadius||ballSpeed>(air?29:20))return;
+ if(!air&&s.passTarget===p.id && s.meet && (dist(b,s.meet)>1.25||(distance>.88&&(b.x-p.x)*b.vx+(b.z-p.z)*b.vz<0)))return;
  const settle=s.passTarget===p.id && ((!input.x && !input.z)||s.meet?.held!=null);
- if(b.ownerId===null&&s.kickEvent?.pass)receive(p,b,input,s.meet?.held!=null);
+ if(air){
+  receive(p,b,{...input,close:true},false);
+  b.vy=0;b.y=Math.min(b.y,.47);p.touch=.09;
+  s.challengeUntil=Math.max(s.challengeUntil,s.tick+8);
+ }else if(b.ownerId===null&&s.kickEvent?.pass)receive(p,b,input,s.meet?.held!=null);
  else contact(p,b,settle);
  touch(s,p);b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
@@ -162,7 +168,15 @@ export function step(s,input={},dt=STEP,guest={}){
  }
  // Keep meeting the pass when the next direction is entered just before impact.
  const arriving=s.meet&&dist(s.ball,p)<Math.max(2.1,Math.hypot(s.ball.vx,s.ball.vz)*.19);
- if(s.meet && s.passTarget===p.id && ((!mx&&!mz)||arriving)){
+ if(s.meet?.air&&s.passTarget===p.id){
+   // Stay on the landing line. Keep the original input for the first touch.
+   const b=s.ball,flight=(b.vy+Math.sqrt(b.vy*b.vy+2*BALL.gravity*Math.max(0,b.y-BALL.radius)))/BALL.gravity;
+   const t=-Math.expm1(-BALL.drag*Math.min(2.1,flight))/BALL.drag;
+   const dx=b.x+b.vx*t-p.x,dz=b.z+b.vz*t-p.z;
+   const scale=Math.max(1.22,Math.hypot(dx,dz));
+   mx=dx/scale;mz=dz/scale;
+   if(flight<.15){mx+=.12*(input.x||0);mz+=.12*(input.z||0);}
+ }else if(s.meet && s.passTarget===p.id && ((!mx&&!mz)||arriving)){
    const d=dist(p,s.meet);
    if(d>.28){
      mx=(s.meet.x-p.x)/Math.max(1,d);
@@ -206,7 +220,7 @@ export function step(s,input={},dt=STEP,guest={}){
  if(owner&&(dist(owner,b)>1.9||b.y>.65)){b.ownerId=null;b.controlled=false;}
  if(!defense&&s.controlLock===0){
   const candidate=s.players.filter(q=>(b.ownerId===null||q.id===b.ownerId)&&dist(q,b)<PLAYER.controlRadius)
-    .sort((a,c)=>dist(a,b)-dist(c,b))[0];
+    .sort((a,c)=>dist(a,b)-dist(c,b)+(s.meet?.air?2*((c.id===s.passTarget)-(a.id===s.passTarget)):0))[0];
   if(candidate){
    const receiving=s.passTarget!==null||s.kickEvent?.pass&&b.ownerId===null;
    touchBall(s,candidate,candidate.id===p.id?input:{});
@@ -214,7 +228,7 @@ export function step(s,input={},dt=STEP,guest={}){
   }
  }
  p=activePlayer(s);
- if(!skill&&input.push&&!s.lastPush&&!s.action&&!input.action)p.pushBuffer=.16;
+ if(s.tick>=(p.scoopReady||0)&&!skill&&input.push&&!s.lastPush&&!s.action&&!input.action)p.pushBuffer=.16;
  s.lastPush=!!input.push;
  pushBall(s,p,input);
  if(button&&s.controlLock===0){

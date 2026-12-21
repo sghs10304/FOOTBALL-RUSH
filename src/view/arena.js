@@ -45,6 +45,19 @@ export function buildArena(scene){
  const map=new T.CanvasTexture(sign);map.colorSpace=T.SRGBColorSpace;
  const ribbon=new T.Mesh(new T.PlaneGeometry(l+8,1.3),new T.MeshBasicMaterial({map}));
  ribbon.position.set(-hw-1.78,.77,0);ribbon.rotation.y=Math.PI/2;stadium.add(ribbon);
+ // Stands, turf and goal bars never move. Submit each material in one batch.
+ const batches=new Map();
+ for(const part of stadium.children){
+  if(part.geometry!==boxGeo)continue;
+  if(!batches.has(part.material))batches.set(part.material,[]);
+  batches.get(part.material).push(part);
+ }
+ for(const [mat,parts] of batches){
+  if(parts.length<2)continue;
+  const group=new T.InstancedMesh(boxGeo,mat,parts.length);
+  parts.forEach((part,i)=>{part.updateMatrix();group.setMatrixAt(i,part.matrix);stadium.remove(part);});
+  stadium.add(group);
+ }
  return stadium;
 }
 

@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const clock=t=>pad(Math.floor(t/60))+':'+pad(t%60);
 const resets={kickoff:'킥오프',throw:'스로인',corner:'코너킥',goalKick:'골킥',freeKick:'프리킥',penalty:'페널티킥'};
-export const label=p=>p.id===7?'음바페':(p.id>=17||p.id===1?'시티 ':'러시 ')+p.number+'번';
+export const label=p=>p.id===7?'음바페':p.id===10?'호날두':(p.id>=17||p.id===1?'시티 ':'러시 ')+p.number+'번';
 const team=away=>away?'CITY':'RUSH';
 let rendered;
 export function report(s){
@@ -22,6 +22,9 @@ export function report(s){
  }
  if(!done||rendered===m)return;
  rendered=m;
+ const [left,right]=document.querySelectorAll('.result-score b');
+ left.textContent=team(!!s.guest);right.textContent=team(!s.guest);
+ $('report').classList.toggle('city-first',!!s.guest);
  const win=s.score>s.awayScore;
  const title=$('outcome');title.textContent=win?'승리':'패배';title.classList.toggle('loss',!win);
  $('result-score').textContent=s.score+' – '+s.awayScore;

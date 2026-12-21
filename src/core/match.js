@@ -137,7 +137,7 @@ export function clock(s,dt,input={},guest={}){
     }
     const next=receiver||team.filter(q=>q!==p).sort((a,c)=>Math.hypot(a.x-plan.x,a.z-plan.z)-Math.hypot(c.x-plan.x,c.z-plan.z))[0];
     if(r.away)s.remoteId=next.id;else{s.activeId=next.id;s.passes++;}
-    s.passTarget=next.id;s.meet={x:plan.x,z:plan.z,until:s.tick+138};
+    s.passTarget=next.id;s.meet={x:plan.x,z:plan.z,until:s.tick+138,air:plan.loft>0};
     s.charge=0;s.action=null;s.status='pass';s.controlLock=.22;
     s.challengeUntil=s.tick+15;s.lostAt=s.tick;m.phase='live';m.restart=null;
     return true;
@@ -194,8 +194,8 @@ export function feed(s,p,q,kind='pass'){
  p.kick=kind==='throw'?0:.34;p.kickDir=Math.atan2(dx,dz);s.controlLock=.2;
  s.status=p.away?'awayPass':'pass';
  m.pass.x=x;m.pass.z=z;
- if(s.duel&&p.away){s.remoteId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145};}
- if(!p.away){s.passes++;s.activeId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145};}
+ if(s.duel&&p.away){s.remoteId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145,air};}
+ if(!p.away){s.passes++;s.activeId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145,air};}
 }
 export function boundary(s,oldX,oldZ){
  const b=s.ball,m=s.match;

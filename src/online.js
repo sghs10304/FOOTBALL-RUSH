@@ -1,3 +1,4 @@
+import {timeline} from './smoothing.js';
 import {unpackFrame} from './core/wire.js';
 import {reverseField} from './core/duel.js';
 import {chargeTime} from './core/kicks.js';
@@ -10,26 +11,27 @@ const valid=code=>/^[A-Z2-9]{8}$/.test(code);
 
 export function setupOnline(start,home,clear){
  let ws,code,side,token,live=false,paused=false,ping=0,retries=0,heartbeat,timeout,retry;
- let frame,from,at,lastKeys,pressedAt,action;
+ let frame,buffer=timeline(),lastKeys,pressedAt,action;
  const notice=t=>$('net-status').textContent=t;
  const send=obj=>{if(ws?.readyState===1)ws.send(JSON.stringify(obj));};
  function leave(msg=''){
   send({type:'leave'});ws?.close();ws=null;side=undefined;
   clearInterval(heartbeat);clearTimeout(timeout);clearTimeout(retry);
   if(live)home();
-  live=paused=false;frame=from=action=null;clear();
+  live=paused=false;frame=action=null;clear();
   $('lobby').hidden=false;$('waiting').hidden=true;$('network').hidden=true;
   $('again').disabled=false;$('again').textContent='한 경기 더　↗';
   $('practice').textContent='자유 연습';$('start-btn').disabled=false;
   for(const id of ['help','model','ai','reset'])$(id).disabled=false;
   $('room-status').textContent=msg;notice(msg);$('load-status').textContent=msg||'준비 완료 · PC / 모바일 지원';
+  if(!$('room-panel').hidden)list();
   if(valid(location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search);
  }
  function connect(create,resume=false){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
   timeout=setTimeout(()=>sock.close(),resume?5500:18000);
-  sock.onopen=()=>send({type:'join',token,create,resume});
+  sock.onopen=()=>send({type:'join',token,create,resume,public:create&&$('public-room').checked});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);
@@ -51,12 +53,12 @@ export function setupOnline(start,home,clear){
    s.guest=!!side;
    if(s.counter){s.action=null;s.charge=0;}
    if(!live||paused||s.tick<frame.tick){
-    clear();lastKeys=null;from=null;action=null;
+    clear();lastKeys=null;buffer=timeline();action=null;
     $('again').disabled=false;$('again').textContent='재경기 요청 →';
     $('practice').textContent='나가기';
-    if(!live){live=true;start();}
-   }else from=frame;
-   paused=false;frame=s;at=performance.now();
+    if(!live){live=true;directory(false);start();}
+   }
+   paused=false;frame=s;buffer.push(s,performance.now());
    if(s.match.phase==='finished')$('network').hidden=true;
    else $('network').hidden=false;
    notice((side?'CITY · 레드':'RUSH · 민트')+'　'+ping+' ms');
@@ -80,6 +82,36 @@ export function setupOnline(start,home,clear){
   for(const id of ['help','model','ai','reset'])$(id).disabled=true;
   notice('서버 연결 중…');connect(create);
  }
+ let polling,request;
+ async function list(){
+  if(ws||$('room-panel').hidden||document.hidden)return;
+  request?.abort();
+  const control=request=new AbortController();
+  const ul=$('room-list');
+  if(!ul.children.length)ul.textContent='방을 찾는 중…';
+  try{
+   const res=await fetch(endpoint.replace('wss:', 'https:').replace('/room/','/rooms'),{signal:control.signal,cache:'no-store'});
+   if(!res.ok)throw Error();
+   const rows=await res.json();
+   if(control!==request||ws)return;
+   const focus=document.activeElement?.dataset.room;
+   ul.replaceChildren();
+   for(const {code:id} of rows){
+    if(!valid(id))continue;
+    const li=document.createElement('li'),btn=document.createElement('button');
+    btn.dataset.room=id;btn.textContent=id+'　 ·　 1 / 2　　참가 →';
+    btn.onclick=()=>{$('room-code').value=id;join(false);};
+    li.append(btn);ul.append(li);
+    if(focus===id)btn.focus({preventScroll:true});
+   }
+   if(!ul.children.length)ul.textContent='열린 방이 없어요. 먼저 방을 만들어 보세요.';
+  }catch{if(!control.signal.aborted)ul.textContent='방 목록을 불러오지 못했어요. 코드로도 입장할 수 있어요.';}
+ }
+ function directory(open){
+  clearInterval(polling);request?.abort();
+  if(open){list();polling=setInterval(list,15000);}
+ }
+ $('refresh-list').onclick=list;
  if(valid(invite))$('room-code').value=invite;
  $('host').onclick=()=>join(true);$('join').onclick=()=>join(false);
  $('room-code').onkeydown=e=>{if(e.key==='Enter')join(false);};
@@ -89,32 +121,20 @@ export function setupOnline(start,home,clear){
  };
  $('leave').onclick=()=>leave();
  return {
-  get busy(){return !!ws;},leave,
+  get busy(){return !!ws;},leave,directory,
   again(){send({type:'again'});$('again').disabled=true;$('again').textContent='상대 대기 중…';},
   sample(input){
    if(paused||!frame||frame.match.phase==='finished')return frame;
    const now=performance.now(),keys=JSON.stringify(input);
    if(keys!==lastKeys){send({type:'keys',keys:input});lastKeys=keys;}
    if(input.action!==action){action=input.action;pressedAt=now;}
-   const s={...frame};
-   if(!s.counter&&action&&s.ball.ownerId===s.activeId&&s.match.phase==='live'){
+   const s={...buffer.sample(now)};
+   if(!action||s.counter||s.cancelHeld||s.match.restart?.release){s.action=null;s.charge=0;}
+   if(!s.counter&&!s.cancelHeld&&action&&s.ball.ownerId===s.activeId&&s.match.phase==='live'){
     s.action=action;s.modifier=input.modifier;
     s.charge=Math.min(1,(now-pressedAt)/1000/chargeTime);
     if(input.x||input.z)s.kickAim=Math.atan2(input.x,input.z);
    }
-   if(!from||from.match.phase!==s.match.phase||s.match.phase!=='live')return s;
-   const t=Math.min(1,(now-at)/50);
-   function blend(p,old){
-    const q={...p},mine=p.id===s.activeId;
-    if(!old||Math.hypot(p.x-old.x,p.z-old.z)>4)return q;
-    for(const k of ['x','z']){
-     q[k]=mine?p[k]+p['v'+k]*Math.min(.075,(now-at+ping/2)/1000):old[k]+(p[k]-old[k])*t;
-    }
-    if(p.y!=null)q.y=old.y+(p.y-old.y)*t;
-    return q;
-   }
-   for(const k of ['players','rivals'])s[k]=s[k].map((p,i)=>blend(p,from[k][i]));
-   for(const k of ['ball','homeKeeper','keeper'])s[k]=blend(s[k],from[k]);
    return s;
   }
  };

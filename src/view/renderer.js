@@ -15,8 +15,14 @@ export function createRenderer(canvas){
  const ballShadow=new T.Mesh(new T.CircleGeometry(.26,16),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;scene.add(ballShadow);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  window.addEventListener('resize',resize);resize();
- let preview;
- return {preview(){preview??=studio(renderer,canvas);preview();},quality(mode){renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){drawCourse(s.course);
+ let preview,wide=0;
+ let slow=0,selected='medium',autoLow=false;
+ return {preview(){preview??=studio(renderer,canvas);preview();},quality(mode){selected=mode;autoLow=false;slow=0;renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){
+  if(s.duel&&selected==='medium'&&!autoLow){
+   slow=Math.max(0,slow+(dt>.034?dt:-dt*.7));
+   if(slow>1.6){autoLow=true;renderer.setPixelRatio(.82);resize();}
+  }else if(!s.duel&&autoLow){autoLow=false;slow=0;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));resize();}
+  drawCourse(s.course);
   goalie.root.visible=goalie.shadow.visible=!!s.keeper&&!s.course;
   if(goalie.root.visible)animatePlayer(goalie,s.guest?s.homeKeeper:s.keeper,dt);
   home.root.visible=home.shadow.visible=!!s.homeKeeper;
@@ -38,7 +44,9 @@ export function createRenderer(canvas){
   const focusX=clamp((flight?b.x:p.x*.57+b.x*.43)*.78,-12,s.match?.restart?.kind==="throw"?14:12);
   const focusZ=clamp(flight?b.z:p.z*.45+b.z*.55+p.vz*.17-1.7,-FIELD.length/2+5,FIELD.length/2-5);
   powerZoom+=((s.action==='shoot'?s.charge:0)-powerZoom)*(1-Math.exp(-dt*6));
-  const zoomScale=zoom*(1-.065*powerZoom);
+  const resting=['break','finished','restart'].includes(s.match?.phase);
+  wide+=((resting?1:0)-wide)*(1-Math.exp(-dt*3.8));
+  const zoomScale=zoom*(1+(motion.matches?0:wide*.16))*(1-.065*powerZoom);
   desired.set(focusX+20*zoomScale,12*zoomScale,focusZ);
   target.set(focusX-.75,.44+Math.min(3,b.y*.38),focusZ);
   tracking+=(Number(closeView)-tracking)*(1-Math.exp(-dt*8));

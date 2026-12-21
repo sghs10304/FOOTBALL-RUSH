@@ -30,10 +30,12 @@ export function buildAim(scene,canvas){
   }
   const restart=s.match?.restart;
   const placing=restart?.manual&&restart.ready&&!s.counter;
-  const visible=!!s.action||placing;
+  const visible=(!s.counter&&!restart?.release&&
+   (placing||!!s.action&&s.controlLock<=0&&s.ball.ownerId===p.id));
+  if(!visible){pointer.visible=false;target.visible=false;meter.hidden=true;return;}
   pointer.visible=visible;target.visible=false;
   if(meter)meter.hidden=!visible||!fill;
-  if(!visible)return;
+
   const plan=aimedKick(s,p),power=s.charge;
   const receiver=s.players.find(q=>q.id===plan.receiver);
   if(receiver){

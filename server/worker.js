@@ -5,13 +5,17 @@ const origin='https://sghs10304.github.io';
 export default {
  async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.2.1'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.4.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
   if(req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});
+  if(url.pathname==='/rooms'&&req.method==='GET'){
+   return directory(env).fetch('https://internal/list');
+  }
   if(!/^\/room\/[A-Z2-9]{8}$/.test(url.pathname)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')
    return new Response('Invalid room',{status:400});
   return env.ROOMS.get(env.ROOMS.idFromName(url.pathname)).fetch(req);
  }
 };
+const directory=env=>env.ROOMS.get(env.ROOMS.idFromName('public-lobby'));
 const pulses=['skill','passTap','run','tackle','slide'];
 export function clean(raw){
  const cmd={stickyAim:true};
@@ -26,8 +30,31 @@ export function clean(raw){
 }
 function send(ws,data){try{ws.send(data);}catch{}}
 export class Room {
- constructor(){this.seats=[];}
- fetch(){
+ constructor(ctx,env){this.ctx=ctx;this.env=env;this.seats=[];}
+ async directory(req){
+  const store=this.ctx.storage,now=Date.now();
+  if(req.method==='POST'){
+   const {code,open,expires}=await req.json();
+   if(open)await store.put(code,expires);else await store.delete(code);
+   return new Response(null,{status:204});
+  }
+  const entries=await store.list();
+  const expired=[],rooms=[];
+  for(const [code,expires] of entries){
+   if(expires<=now)expired.push(code);else rooms.push({code,expires});
+  }
+  if(expired.length)await store.delete(expired);
+  return Response.json(rooms.sort((a,b)=>b.expires-a.expires).slice(0,40),{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+ }
+ advertise(open){
+  if(!this.public||!this.env)return;
+  const body=JSON.stringify({code:this.code,open,expires:Date.now()+300000});
+  this.pending=(this.pending||Promise.resolve()).then(()=>directory(this.env).fetch('https://internal/list',{method:'POST',body})).catch(()=>{});
+  this.ctx.waitUntil(this.pending);
+ }
+ fetch(req){
+  if(new URL(req.url).hostname==='internal')return this.directory(req);
+  this.code=new URL(req.url).pathname.slice(6);
   const [client,ws]=Object.values(new WebSocketPair());
   ws.accept();
   this.listen(ws);
@@ -50,6 +77,7 @@ export class Room {
     if(!seat){
      if(msg.resume||!!msg.create!==!this.seats.length)return ws.close(4001,'missing');
      if(this.seats.length>=2)return ws.close(4002,'full');
+     if(!this.seats.length)this.public=msg.public===true;
      seat={token:msg.token,side:this.seats.length};
      this.seats.push(seat);
     }
@@ -58,10 +86,10 @@ export class Room {
     old?.close(4003,'replaced');
     send(ws,JSON.stringify({side:seat.side}));
     if(this.seats.length===2&&this.seats.every(p=>p.ws)){
-     clearTimeout(this.expire);
+     this.advertise(false);clearTimeout(this.expire);
      if(!this.game)this.reset();
      this.play();
-    }else if(!this.game)this.deadline(300000);
+    }else if(!this.game){this.advertise(true);this.deadline(300000);}
     return;
    }
    if(seat.ws!==ws)return;
@@ -79,7 +107,7 @@ export class Room {
   const lost=()=>{
    clearTimeout(timeout);
    if(!seat||seat.ws!==ws)return;
-   seat.ws=null;this.stop();
+   seat.ws=null;this.advertise(false);this.stop();
    this.broadcast('{"paused":true}');this.deadline(25000);
   };
   ws.addEventListener('close',lost);ws.addEventListener('error',lost);
@@ -93,7 +121,7 @@ export class Room {
  stop(){clearInterval(this.timer);this.timer=null;}
  deadline(ms){clearTimeout(this.expire);this.expire=setTimeout(()=>this.end(),ms);}
  end(){
-  this.stop();clearTimeout(this.expire);
+  this.advertise(false);this.public=false;this.stop();clearTimeout(this.expire);
   this.broadcast('{"ended":true}');
   const seats=this.seats;this.seats=[];this.game=null;
   for(const p of seats){const ws=p.ws;p.ws=null;try{ws?.close(4004,'ended');}catch{}}

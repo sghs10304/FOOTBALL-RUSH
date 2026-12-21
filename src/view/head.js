@@ -1,3 +1,4 @@
+import {shape} from './ronaldo.js';
 // Cross sections from the supplied front and profile references.
 // Image row, half width, front and back contours in reference pixels.
 const sections=[
@@ -28,11 +29,16 @@ export function surface(u,y){
  if(Math.abs(cos)<.56)x+=Math.sign(x)*17*bell((z-1312)/31,(y-257)/40);
  return {x,z,cos};
 }
-export function addHead(T,chest,atlas){
- const pos=[],uv=[],indices=[],n=80,rows=68;
+export function addHead(T,chest,atlas,cr=false,detail=true){
+ const pos=[],uv=[],indices=[],n=detail?80:24,rows=detail?68:22;
  for(let i=0;i<=rows;i++)for(let j=0;j<=n;j++){
-  const y=8+427*i/rows,{x,z}=surface(j/n,y);
-  pos.push(x*.00055,1.81-(y-8)*.00058,(1272-z)*.00055);
+  if(cr){
+   const y=12+317*i/rows,{x,z}=shape(j/n,y);
+   pos.push(x*.00075,1.81-(y-12)*.00078,(953-z)*.00075);
+  }else{
+   const y=8+427*i/rows,{x,z}=surface(j/n,y);
+   pos.push(x*.00055,1.81-(y-8)*.00058,(1272-z)*.00055);
+  }
   uv.push(j/n,1-i/rows);
   const k=i*(n+1)+j;
   if(i&&j)indices.push(k-n-2,k-1,k,k-n-2,k,k-n-1);

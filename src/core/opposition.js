@@ -33,8 +33,12 @@ export function possess(s,p){
 export function defendInput(s,p,input,dt){
  const b=s.ball,dx=b.x-p.x,dz=b.z-p.z,r=Math.max(.01,distance(b,p));
  const kind=input.slide?'slide':input.tackle?'stand':input.duel?'shoulder':null;
- if(kind&&s.tick>=(p.readyAt||0)){
-  p.challenge=kind;p.readyAt=s.tick+({slide:57,stand:30,shoulder:16})[kind];
+ const team=p.id>=17?'cityDefense':'rushDefense';
+ const held=team+'Held';
+ const rising=kind&&(!s[held]||kind!==s[held]);
+ s[held]=kind;
+ if(rising&&s.tick>=Math.max(s[team]||0,p.readyAt||0)){
+  p.challenge=kind;p.readyAt=s[team]=s.tick+({slide:144,stand:57,shoulder:39})[kind];
   p.until=s.tick+({slide:27,stand:11,shoulder:8})[kind];
   p.lunge=Math.hypot(input.x||0,input.z||0)>.1?Math.atan2(input.x||0,input.z||0):Math.atan2(dx,dz);
  }

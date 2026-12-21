@@ -1,12 +1,14 @@
 import {addHead} from './head.js';
+import crAtlas from './cr7.js';
 import atlas from './portrait.js';
 import * as T from 'three';
 
 // Cross sections in millimetres, bottom to top. One indexed mesh per rigid bone.
 const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});
-function sculpt(parent){
+function builder(parent,detail){
  const pos=[],rgb=[],indices=[];
  function loft(color,rows,x=0,n=16){
+  if(!detail)n=Math.min(n,9);
   const tint=new T.Color(color),base=pos.length/3;
   for(const [y,w,d,z=0,offset=0] of rows){
    for(let i=0;i<n;i++){
@@ -23,7 +25,9 @@ function sculpt(parent){
   for(let i=1;i<n-1;i++)indices.push(base,base+i+1,base+i,top,top+i,top+i+1);
  }
  function oval(c,x,y,z,w,h,d,n=10){
-  loft(c,[-.99,-.76,-.4,0,.4,.76,.99].map(t=>[y+t*h,w*Math.sqrt(1-t*t),d*Math.sqrt(1-t*t),z]),x,n);
+  if(!detail&&Math.min(w,h,d)<12)return;
+  if(!detail)n=6;
+  loft(c,(detail?[-.99,-.76,-.4,0,.4,.76,.99]:[-.94,0,.94]).map(t=>[y+t*h,w*Math.sqrt(1-t*t),d*Math.sqrt(1-t*t),z]),x,n);
  }
  function finish(){
   const geo=new T.BufferGeometry();
@@ -34,19 +38,21 @@ function sculpt(parent){
  }
  function print(x,y,w,h){
   const start=pos.length/3;
-  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){
-   const u=x+w*(j/4-1),v=y+h*(i/4-1);
+  const steps=detail?8:2;
+  for(let i=0;i<=steps;i++)for(let j=0;j<=steps;j++){
+   const u=x+w*(j*2/steps-1),v=y+h*(i*2/steps-1);
    const t=Math.min(1,(v-1210)/115),depth=108+19*t+Math.max(0,v-1325)/65;
    pos.push(u/1000,v/1000,-(depth*Math.sqrt(1-(u/(160+42*t))**2)+1.5)/1000);
    rgb.push(1,1,1);
-   const k=start+i*9+j;
-   if(i&&j)indices.push(k-10,k-1,k,k-10,k,k-9);
+   const k=start+i*(steps+1)+j;
+   if(i&&j)indices.push(k-steps-2,k-1,k,k-steps-2,k,k-steps-1);
   }
  }
  return {loft,oval,finish,print};
 }
 const ink=0x102637,lime=0xcaff61,white=0xf5fff7;
 const looks={
+ ronaldo:[0xc58665,0x211b19,0xffffff],
  mbappe:[0xa86f53,0x211b19,0xf9ffff],
  7:[0xad6749,0x291d20,0xff6845],
  10:[0xe1a077,0x392523,0xf6fff4],
@@ -112,10 +118,11 @@ export const profiles={
  21:{heightCm:179,weightKg:76,armLength:1,legLength:1,face:11},
  1:{heightCm:193,weightKg:88,armLength:1.09,legLength:1.06,face:11},
  7:{heightCm:178,weightKg:75,armLength:1.04,legLength:1.025,face:'mbappe',number:10},
- 10:{heightCm:173,weightKg:69,armLength:.97,legLength:.96,face:10,number:7},
+ 10:{heightCm:187,weightKg:83,armLength:1.045,legLength:1.045,face:'ronaldo',number:7},
  11:{heightCm:181,weightKg:72,armLength:1.02,legLength:1.03,face:11}
 };
-export function makeKit(body,id,profile=profiles[id]||profiles[7]){
+export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
+ const sculpt=parent=>builder(parent,detail);
  const {heightCm,weightKg,armLength,legLength,face}=profile;
  const [skin,hair,boot]=looks[face]||looks[7];
  const teal=id===2?0x874bff:id===1?0xff6423:id>=17?0xe43252:0x0ab39b;
@@ -127,9 +134,9 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7]){
  pelvis.finish();body.children.at(-1).position.y=offset;
  const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
  const torso=sculpt(chest);
- if(face==='mbappe'){
+ if(face==='mbappe'||face==='ronaldo'){
   torso.loft(skin,[[1460,89,78,-7],[1510,74,72,-12],[1540,59,62,-10],[1600,56,63,-9],[1655,61,73,-14]]);
-  addHead(T,chest,atlas);
+  addHead(T,chest,face==='ronaldo'?crAtlas:atlas,face==='ronaldo',detail);
  }else portrait(torso,face,skin,hair);
  jersey(torso,profile.number??id,teal);
  const legs=[],arms=[];

@@ -1,11 +1,12 @@
 import {FIELD,clamp} from './config.js';
 
 export function sendRunner(s,p,x,z){
+ if(s.tick<(p.runReady||0))return;
  const available=s.players.filter(q=>q!==p&&q.z> -FIELD.length/2+5&&!q.run);
  const score=q=>(q.x-p.x)*x+(q.z-p.z)*z-Math.abs(q.z-p.z)*.2;
  const q=available.sort((a,b)=>score(b)-score(a))[0];
  if(!q)return;
- q.run={x:q.x,end:Math.max(-FIELD.length/2+3,q.z-10),until:s.tick+102};
+ p.runReady=s.tick+54;q.run={x:q.x,end:Math.max(-FIELD.length/2+3,q.z-10),until:s.tick+102};
 }
 export function runForward(q,tick,dt,move){
  const r=q.run;
@@ -18,12 +19,12 @@ export function runForward(q,tick,dt,move){
 export function scoop(s,p,input){
  const b=s.ball;
  s.action=null;s.charge=0;s.modifier=null;s.cancelHeld=true;
- if(Math.hypot(b.x-p.x,b.z-p.z)>1.5||b.y>.6)return;
+ if(s.tick<(p.scoopReady||0)||p.cooldown||Math.hypot(b.x-p.x,b.z-p.z)>1.5||b.y>.6)return;
  const dir=input.x||input.z?Math.atan2(input.x||0,input.z||0):p.yaw;
  const delta=Math.atan2(Math.sin(dir-p.yaw),Math.cos(dir-p.yaw));
  const angle=p.yaw+(Math.abs(delta)<.25?Math.PI*.46:clamp(delta,-2.35,2.35));
  const x=Math.sin(angle),z=Math.cos(angle);
- p.scoop=.27;p.scoopAngle=angle;p.touch=.24;p.burst=0;
+ p.scoopReady=s.tick+66;p.scoop=.27;p.scoopAngle=angle;p.touch=.24;p.burst=0;
  p.vx=x*4;p.vz=z*4;
  b.vx=(p.x+x*1.65-b.x)*4.45;b.vz=(p.z+z*1.65-b.z)*4.45;
  b.vy=1.25;b.spin=0;b.ownerId=p.id;b.controlled=true;b.touchDrag=1;
@@ -56,12 +57,12 @@ export function skillMove(s,p,input,dt,move){
   p.trick=null;return false;
  }
  const x=input.x||0,z=input.z||0;
- if(input.skill&&tricks[input.skill]&&(p.skillStars??3)>=requirement[input.skill]&&!p.cooldown&&!p.trick&&p.stamina>=5){
+ if(s.tick>=(p.scoopReady||0)&&input.skill&&tricks[input.skill]&&(p.skillStars??3)>=requirement[input.skill]&&!p.cooldown&&!p.trick&&p.stamina>=5){
   const dir=x||z?Math.atan2(x,z):p.yaw;
   const delta=Math.atan2(Math.sin(dir-p.yaw),Math.cos(dir-p.yaw));
   const side=input.skillSide||(Math.abs(delta)<.1?-(p.foot||1):Math.sign(delta));
   p.trick={name:input.skill,time:0,start:p.yaw,side,exit:p.yaw+(input.skillSide?(input.skill==='feint'?-side:side)*.69:Math.abs(delta)<.1?side*.58:clamp(delta,-1.8,1.8))};
-  p.cooldown=tricks[input.skill]+.18;p.stamina-=5;p.touch=0;p.burst=0;
+  p.cooldown=tricks[input.skill]+.37;p.stamina-=5;p.touch=0;p.burst=0;
  }
  const trick=p.trick;
  if(!trick&&!input.shield)return false;
