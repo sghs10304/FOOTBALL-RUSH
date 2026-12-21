@@ -2,6 +2,7 @@ import {prepare,distribution} from './restarts.js';
 import {BALL,FIELD,clamp} from './config.js';
 import {keeper} from './keeper.js';
 
+export const GOAL_SECONDS=5.5;
 const half=FIELD.length/2,side=FIELD.width/2;
 const roles=['ST','LM','RM','DF'];
 export const shirts={7:10,10:7,11:11,4:4,17:17,21:21,22:22,24:24,1:1,2:1};
@@ -215,9 +216,12 @@ export function boundary(s,oldX,oldZ){
   if(away)s.awayScore++;else s.score++;
   const own=last.away!==away;
   if(!own)last.goals++;
-  if(!own&&m.assist?.to===last.id&&s.tick-m.assist.at<360)m.stats[m.assist.from].assists++;
-  m.goalLog.push({away,own,id:last.id,period:m.period,second:Math.floor(m.period===3?m.extra||0:90-m.remaining)});
-  m.phase='goal';s.goalTimer=2.1;s.status=away?'conceded':'goal';
+  const assist=!own&&m.assist?.to===last.id&&s.tick-m.assist.at<360?m.assist.from:null;
+  if(assist)m.stats[assist].assists++;
+  let balance=0;
+  const trailed=m.goalLog.some(g=>(balance+=g.away===away?1:-1)<0);
+  m.goalLog.push({away,own,assist,trailed,tick:s.tick,id:last.id,period:m.period,second:Math.floor(m.period===3?m.extra||0:90-m.remaining)});
+  m.phase='goal';s.goalTimer=GOAL_SECONDS;s.status=away?'conceded':'goal';
   s.action=null;s.charge=0;b.vx*=.28;b.vz*=.6;b.vy=Math.min(1,b.vy);b.ownerId=null;b.controlled=false;
  }else restart(s,last.away===away?'goalKick':'corner',!last.away,x,b.z);
 }

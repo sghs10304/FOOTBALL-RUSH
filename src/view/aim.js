@@ -34,9 +34,17 @@ export function buildAim(scene,canvas){
   }
   const restart=s.match?.restart;
   const placing=restart?.manual&&restart.ready&&!s.counter;
-  const visible=(!s.counter&&!restart?.release&&
+  const visible=s.match?.phase!=='goal'&&(!s.counter&&!restart?.release&&
    (placing||!!s.action&&s.controlLock<=0&&s.ball.ownerId===p.id));
-  if(!visible){pointer.visible=false;target.visible=false;meter.hidden=true;return;}
+  if(!visible){
+   pointer.visible=target.visible=false;
+   if(!meter.hidden&&!meter.classList.contains('fade')){
+    meter.classList.add('fade');
+    setTimeout(()=>{if(meter.classList.contains('fade'))meter.hidden=true;},165);
+   }
+   return;
+  }
+  meter.classList.remove('fade');
   pointer.visible=visible;target.visible=false;
   if(meter)meter.hidden=!visible||!fill;
 

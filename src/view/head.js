@@ -1,3 +1,4 @@
+const textures=new Map();
 import {shape} from './ronaldo.js';
 // Cross sections from the supplied front and profile references.
 // Image row, half width, front and back contours in reference pixels.
@@ -48,7 +49,8 @@ export function addHead(T,chest,atlas,cr=false,detail=true,name){
  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  mesh.setIndex(indices);mesh.computeVertexNormals();
- const texture=new T.TextureLoader().load(atlas);
+ if(!textures.has(name))textures.set(name,new T.TextureLoader().load(atlas));
+ const texture=textures.get(name);
  texture.colorSpace=T.SRGBColorSpace;
  const face=new T.Mesh(mesh,new T.MeshBasicMaterial({map:texture}));
  chest.add(face);

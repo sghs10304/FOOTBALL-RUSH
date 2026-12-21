@@ -1,3 +1,4 @@
+import {GOAL_SECONDS} from '../src/core/match.js';
 import {lineup,applySquad} from '../src/core/roster.js';
 import {packet} from '../src/core/wire.js';
 import {createState,step} from '../src/core/simulation.js';
@@ -83,7 +84,7 @@ export class Room {
      this.seats.push(seat);
     }
     const old=seat.ws;
-    Object.assign(seat,{ws,input:{},queue:[],seen:now});
+    Object.assign(seat,{ws,presentation:msg.presentation===1,input:{},queue:[],seen:now});
     old?.close(4003,'replaced');
     send(ws,JSON.stringify({side:seat.side}));
     if(this.seats.length===2&&this.seats.every(p=>p.ws)){
@@ -97,6 +98,7 @@ export class Room {
    seat.seen=now;
    if(msg.type==='ping'&&Number.isFinite(msg.t))send(ws,JSON.stringify({pong:msg.t}));
    if(msg.type==='leave')return this.end();
+   if(msg.type==='skip'&&this.timer)voteSkip(this.game,this.seats,seat,msg.tick);
    if(msg.type==='again'&&this.game?.match.phase==='finished'){
     seat.again=true;
     if(this.seats.every(p=>p.again&&p.ws)){this.reset();this.play();}
@@ -116,7 +118,7 @@ export class Room {
  reset(){
   this.game=Object.assign(createState({match:true}),{duel:true,remoteId:17});
   this.game.match.restart.wait=2.5;
-  for(const p of this.seats){p.again=false;applySquad(this.game,p.squad,!!p.side);}
+  for(const p of this.seats){p.skip=null;p.again=false;applySquad(this.game,p.squad,!!p.side);}
  }
  broadcast(data){for(const p of this.seats)if(p.ws)send(p.ws,data);}
  stop(){clearInterval(this.timer);this.timer=null;}
@@ -152,7 +154,16 @@ export class Room {
  }
  frame(){
   const s=this.game;
-  this.broadcast(packet(s));
+  // Older cameras interpolate against 2.1s. Scale only their visual clock.
+  if(s.goalTimer&&this.seats.some(p=>!p.presentation)){
+   for(const p of this.seats)if(p.ws)send(p.ws,packet(p.presentation?s:{...s,goalTimer:s.goalTimer*2.1/GOAL_SECONDS}));
+  }else this.broadcast(packet(s));
   if(s.match.phase==='finished'){this.stop();this.deadline(120000);}
  }
+}
+
+export function voteSkip(game,seats,seat,tick){
+ if(game?.match.phase!=='goal'||!Number.isInteger(tick)||game.match.goalLog.at(-1)?.tick!==tick)return;
+ seat.skip=tick;
+ if(seats.length===2&&seats.every(p=>p.ws&&p.skip===tick))game.goalTimer=1/60;
 }

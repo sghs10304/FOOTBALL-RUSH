@@ -78,3 +78,10 @@ v0.5.2 – Kick rendering hotfix
 - Default 5v5 match, 90-second halves, live-ball time, goal celebrations on both ends, golden goal, stoppages, whistle, player ratings and rematches. The existing practice and timed drills are accessible via B and T.
 - Added coverage, open passing lane evaluation, recovery and give-and-go runs, AI shooting and pass decisions, two mirrored keepers and a 42-tick power meter.
 - Verified 83 automated tests, 16 additional varied-input simulated matches and a local Chromium run with keyboard passes, conceded goal, full time report, rematch and practice. Test renderer used Three r180 with SwiftShader. Production CDN and physical Chromebook performance are unverified. No human balance study. Simplified late-challenge fouls and automatic restarts, no offside or bookings.
+
+## v1.6.0 — NEXT GEN PRESENTATION
+- Added 22 WebP portraits rendered from the existing detailed models, stable identity metadata, squad filters and draft editing, studio return, match panels, projected indicators and radar. The rush.lineup format remains four unique field IDs.
+- Added render-only goal camera presets and poses, scorer and assist records, server-authoritative skip votes keyed by goal tick, legacy visual timing, lineups, break totals and MVP. Simulation and snapshots remain 60 Hz and 30 Hz.
+- Added texture reuse, baked turf variation, instanced crowd cutouts, reactive nets and optional shadow mapping. No changes to shot physics or input thresholds.
+- 124 tests passed. Local Chromium with Three r186 and software WebGL covered squad changes, studio, skips, all eight field identities in forced goal scenes, golden goal, report, rematch, quality modes and touch emulation at 844×390 and 390×844. The last crowd revision was sampled at 854×480 with 149 calls / 30,556 triangles in play and 40–48 calls for three close-ups. These are individual frames and are not FPS estimates.
+- Physical devices, extended memory behavior, public room discovery and live two-device Worker interoperability remain unverified. No deployment included.

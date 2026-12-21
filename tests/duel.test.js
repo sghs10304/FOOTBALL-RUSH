@@ -30,7 +30,7 @@ test('both views use the same scorer and opposite score, possession and outcome'
  const s=fresh(true);
  s.match.period=3;
  Object.assign(s.ball,{x:0,z:28.1,y:1,vz:20,ownerId:null,controlled:false});
- for(let i=0;i<150;i++)step(s);
+ for(let i=0;i<350;i++)step(s);
  assert.equal(s.match.phase,'finished');
  const guest=unpackFrame(JSON.parse(packet(s)).state);
  reverseField(guest);
