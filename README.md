@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.5.0.
+Original low-poly 3D browser football game. Night League v1.6.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -70,3 +70,14 @@ The Pages frontend connects directly on room creation or join. The /health endpo
 ### 1.5.0
 스쿼드 관리에서 위치와 선수를 고른 뒤 저장하면 AI전과 온라인전에 적용됩니다. 등번호는 포지션 슬롯 기준입니다. 골키퍼는 고정됩니다.
 코너킥은 방향키로 목표 지점을 이동하고 A 또는 D로 세기를 정합니다. Z를 누른 채 차면 회전이 반대가 됩니다. S는 숏 코너입니다. 크로스가 내려올 때 D로 헤딩합니다. ↑↓로 골대 양쪽을 노릴 수 있습니다.
+
+### 1.6.0 — NEXT GEN PRESENTATION
+
+스쿼드 관리에서 포지션을 누르고 이름 또는 포지션으로 검색하세요. 선수 카드를 고르면 상세 정보와 3D 보기가 열립니다. 배치 또는 교체 후 저장하면 다음 경기부터 적용됩니다. 기본 복원도 저장 전에는 취소할 수 있습니다. 보유 능력치나 경기 성능에는 변화가 없습니다.
+
+설정 · 조작법에서 선수 이름, 양 팀 정보, 레이더, 네트워크 상태, 조작 안내와 UI 크기를 변경합니다. 레이더에서 원은 우리 팀, 사각형은 상대 팀입니다. 속이 빈 삼각형은 공에 가장 가까운 다음 전환 후보입니다. 그래픽 높음에서만 방향광 그림자 맵을 사용합니다.
+
+득점 연출은 기본 5.5초입니다. Enter 또는 건너뛰기를 누르세요. 온라인에서는 양쪽이 같은 골에 동의하거나 시간이 끝나야 서버가 재개합니다. 자책골은 득점 정보만 표시합니다. 기존 웹 클라이언트에는 2.1초 범위로 환산한 카메라 시간이 전송됩니다. 기존 서버에서는 짧은 연출이 유지되며 온라인 스킵과 도움 표시에는 새 Worker가 필요합니다.
+
+- Static portraits live in `art/faces/`. The base portraits are keyed by identity. The city- variants are for visiting kits. Match numbers and roles follow slots.
+- Run `npm test` for simulation, wire, compatibility and presentation checks. Deploy the Worker and static client separately using the existing deployment steps. Updating a source branch alone does not upgrade active rooms.

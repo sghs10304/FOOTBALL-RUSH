@@ -10,7 +10,7 @@ export function studio(renderer,canvas){
  const rim=new T.DirectionalLight(0x6cf5ff,3);
  rim.position.set(1,2,-4);
  scene.add(new T.HemisphereLight(0xffffff,0x8592a2,1.8),key,rim);
- const ids=[7,10,31,32,33,34],models=[];
+ const ids=[7,10,31,32,33,34,11,4],models=[];
  let i=0,angle=0,head=true,drag=null;
  function select(id){
   const m=models[id]??=buildPlayer(scene,id,true);
@@ -41,7 +41,8 @@ export function studio(renderer,canvas){
  document.getElementById('crop').onclick=e=>{
   head=!head;e.currentTarget.textContent=head?'전신':'얼굴';
  };
- return ()=>{
+ return id=>{
+  if(ids.includes(id)){i=(ids.indexOf(id)+ids.length-1)%ids.length;angle=0;panel.querySelector("#swap-model").click();}
   camera.aspect=canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
   camera.position.set(0,head?roster[ids[i]][3]*.00927:.94,(head?.84:4.98)*Math.max(1,.76/camera.aspect));

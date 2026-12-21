@@ -4,7 +4,7 @@ const pack=p=>fields.map(k=>p[k]??0);
 const unpack=row=>Object.fromEntries(fields.map((k,i)=>[k,row[i]]));
 export function packet(s){
  const done=s.match.phase==='finished';
- const match=done?s.match:{...s.match,stats:s.goalTimer?s.match.stats:{},goalLog:s.match.goalLog.slice(-1)};
+ const match=done||s.match.phase==='break'?s.match:{...s.match,stats:s.goalTimer?s.match.stats:{},goalLog:s.match.goalLog.slice(-1)};
  const totals=[0,1].map(side=>Object.values(s.match.stats).filter(p=>+p.away===side)
   .reduce((a,p)=>[a[0]+p.shots,a[1]+p.passes],[0,0]));
  const state={...s,players:s.players.map(pack),rivals:s.rivals.map(pack),match};

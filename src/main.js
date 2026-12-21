@@ -1,7 +1,8 @@
 import {broadcast,resetBroadcast} from './view/broadcast.js';
 import {loadSquad,setupSquad} from './squad.js';
 import {applySquad,roster} from './core/roster.js';
-setupSquad();
+let fromSquad=false;
+setupSquad(id=>{fromSquad=true;toggleStudio();view.preview(id);});
 import {monitorUpdates} from './updates.js';
 import {setupOnline} from './online.js';
 import {report,label} from './view/report.js';
@@ -22,7 +23,7 @@ function toggleStudio(){
  $('studio').hidden=!inspecting;
  $('pitch').classList.toggle('inspecting',inspecting);
  $('help').disabled=inspecting;
- canvas.focus();render(STEP);
+ canvas.focus();render(STEP);if(!inspecting&&fromSquad){fromSquad=false;$('squad').showModal();}
 }
 $('model').onclick=$('exit').onclick=toggleStudio;
 window.addEventListener('keydown',e=>{
@@ -43,10 +44,14 @@ const shirt=id=>id<=2?1:id===7?10:id===10?7:id;
 const pad=n=>String(n).padStart(2,'0');
 function hud(){
  defenseHUD();
+ const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';
+ if(!state.match){
  $('ai').textContent=state.duel?(state.guest?'CITY · ONLINE':'RUSH · ONLINE'):state.course?'TIME TRIAL':state.rivals.length?'5 vs 5 · B':'자유 연습 · B';
  $('away').textContent=state.rivals.length&&!state.course?' : '+pad(state.awayScore):'';
  $('goal-unit').hidden=!!state.rivals.length&&!state.course;
- const p=activePlayer(state);passKey.textContent=state.action==='shoot'?'스쿱턴':state.ball.ownerId===p.id?'패스':'전환';ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=(p.stamina??100)+'%';ui.staminaText.textContent=Math.round(p.stamina??100);$('player-number').textContent=pad(shirt(p.id));$('player-name').textContent=(roster[p.identity||p.id]?.[1]||(state.guest?'CITY':'RUSH'))+' · '+(p.role||{7:'ST',10:'LM',11:'RM',4:'DF'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
+  ui.score.textContent=pad(state.score);ui.attempts.textContent=pad(state.attempts);ui.time.textContent=pad(Math.floor(state.elapsed/60))+':'+pad(Math.floor(state.elapsed%60));ui.stamina.style.width=(p.stamina??100)+'%';ui.staminaText.textContent=Math.round(p.stamina??100);$('player-number').textContent=pad(shirt(p.id));$('player-name').textContent=(roster[p.identity||p.id]?.[1]||(state.guest?'CITY':'RUSH'))+' · '+(p.role||{7:'ST',10:'LM',11:'RM',4:'DF'}[p.id]||'ST');$('passes').textContent=pad(state.passes);ui.possession.textContent=p.pushCooldown>0?'치고 나가기 · '+p.pushCooldown.toFixed(1)+'초':state.ball.ownerId===p.id?(p.close?(p.sprinting?'빠른 짧은 드리블':'짧은 드리블'):p.sprinting?'질주 드리블':'공 소유 중 · D 슛 / S 패스'):'공을 컨트롤하세요';
+ }
+ ui.message.textContent=state.status==='goal'?'GOAL! 잠시 후 재개됩니다':state.action?'방향키 조준 · 키를 놓아 킥!':state.status==='push'?'치고 나가기!':state.status==='pass'?(state.passTarget?'패스 · 수신 선수 자동 선택':'공간 패스'):state.ball.ownerId===p.id?'방향키 조준 · D 슛 · S 패스':'S 선수 전환 · 공을 따라가세요';const c=state.course;
  if(c){
   ui.time.textContent=c.time.toFixed(2);
   const gate=gates[c.next]?.x;
@@ -79,10 +84,11 @@ function hud(){
   ui.possession.textContent=(restart.target?'코너킥':ui.message.textContent)+(state.duel?' · '+Math.max(0,Math.ceil(restart.wait))+'초':'');
   if(!state.counter){passKey.textContent=throwing?'던지기':'짧게';control('shoot').textContent=throwing?'던지기':'길게';lastMode=null;}
  }
+ if(restart&&!restart.away&&['freeKick','penalty'].includes(restart.kind))ui.message.textContent='방향키 조준 · D 슛 / S 패스';
  if(!restart&&state.ball.y>1&&state.ball.ownerId==null&&state.match?.phase==='live')ui.message.textContent='D 헤딩 · ↑↓ 방향 조절';
- report(state);broadcast(state);
+ report(state);broadcast(state);lowerThird(state);
  const conceded=state.status==='conceded',goal=conceded||state.status==='goal';
- if(goal&&!ui.goal.classList.contains('show')){
+ if(goal&&!state.match&&!ui.goal.classList.contains('show')){
   ui.goal.classList.toggle('city-goal',conceded);
   const scorer=state.match?.stats[state.match.last],own=state.match?.goalLog.at(-1)?.own;
   const n=scorer?scorer.goals:state.score;
@@ -91,7 +97,7 @@ function hud(){
   ui.goal.querySelector('small').textContent=c?'코스 완주!':(conceded!==!!state.guest?'CITY':'RUSH')+'  ·  '+state.score+' – '+state.awayScore+'  ·  '+(scorer?label(scorer)+'  ·  ':'')+(own?'자책골':line);
   ui.goal.querySelector('strong').textContent=state.match?.period===3?'GOLDEN GOAL!':n===3&&!c&&!own?'HAT TRICK!':'GOAL!';
  }
- ui.goal.classList.toggle('show',goal&&(!c||c.finished));}
+ ui.goal.classList.toggle('show',goal&&!state.match&&(!c||c.finished));}
 function newGame(match,course=false){
  resetBroadcast();const best=state.courseBest;controls.clear();state=createState({match});applySquad(state,loadSquad());state.courseBest=best;
  if(course)step(state,{course:true});
@@ -104,8 +110,8 @@ const online=setupOnline(start,()=>{
 $('again').onclick=()=>state.duel?online.again():newGame(true);
 $('practice').onclick=()=>state.duel?online.leave():newGame(false);
 function update(dt){
- if(!active||inspecting||$('guide').open)return;
- const input=controls.read(activePlayer(state).yaw);
+ if(!active||inspecting||($('guide').open&&!online.busy))return;
+ const input=state.match?.phase==='goal'||$('guide').open?{}:controls.read(activePlayer(state).yaw);
  if(!online.busy){
  if(input.toggleAI)return newGame(!state.match);
  if(input.course)return newGame(false,!state.course);
@@ -118,7 +124,8 @@ function update(dt){
   if(next==='break'||next==='finished')sound.whistle(next==='break'?2:3);
   if(next==='live'&&phase==='restart')sound.whistle(1);
  }
- if(state.score+state.awayScore>score)sound.cheer();
+ if(state.score+state.awayScore>score){controls.clear();sound.cheer();}
+ if(phase==="goal"&&state.match?.phase!=="goal"){controls.clear();canvas.focus();}
  sound.play(state.kickEvent);
 }
 function render(dt){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
@@ -135,6 +142,7 @@ monitorUpdates(()=>!$('squad').open&&!inspecting&&!$('guide').open&&$('room-pane
  ((!active&&!online.busy)||(active&&state.match?.phase==='finished'&&!$('report').hidden)));
 const tiles=['start-btn','friendly','free','trial','squad-btn'].map($);
 function showMenu(){
+ $('field-ui').hidden=$('scorer').hidden=true;$('pitch').classList.remove('scored');
  active=false;resetBroadcast();controls.clear();$('guide').close();$('room-panel').hidden=true;
  $('intro').classList.remove('hidden');$('home').hidden=true;
  $('report').hidden=true;$('goal-banner').classList.remove('show');
@@ -146,6 +154,7 @@ function room(open){
  document.querySelector('.hub').inert=open;
  (open?$('room-code'):$('friendly')).focus();
 }
+$('result-home').onclick=()=>state.duel?online.leave():showMenu();
 $('home').onclick=showMenu;
 $('friendly').onclick=()=>room(true);
 $('room-back').onclick=()=>room(false);
@@ -166,3 +175,29 @@ window.addEventListener('keydown',e=>{
 });
 $('reset').addEventListener('click',()=>{controls.reset();$('reset').blur();});$('quality').addEventListener('change',e=>{view?.quality(e.target.value);e.target.blur();});
 (async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);if(location.hash==='#model')toggleStudio();tiles.forEach(tile=>tile.disabled=false);if($('room-code').value)room(true);$('start-label').textContent='AI 경기 시작 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();
+
+import {lowerThird} from './view/overlay.js';
+function skip(){
+ if(state.match?.phase!=='goal'||!active||inspecting||$('guide').open)return;
+ controls.clear();
+ if(!state.duel){state.goalTimer=STEP;return;}
+ online.skip(state.match.goalLog.at(-1).tick);
+ $('skip').disabled=true;$('skip').textContent='상대 대기 중…';
+}
+$('skip').onclick=skip;
+window.addEventListener('keydown',e=>{
+ if(!e.repeat&&e.code==='Enter'&&state.match?.phase==='goal'){e.preventDefault();skip();}
+});
+for(const item of $('options').querySelectorAll('input,select')){
+ const size=item.tagName==='SELECT',key='rush.ui.'+(size?'size':item.value);
+ try{
+  const saved=localStorage.getItem(key);
+  if(size)item.value=saved||'1';else item.checked=saved!=='off';
+ }catch{}
+ item.onchange=()=>{
+  if(size)document.body.style.setProperty('--scale',item.value);
+  else document.body.classList.toggle('no-'+item.value,!item.checked);
+  try{localStorage.setItem(key,size?item.value:item.checked?'on':'off');}catch{}
+ };
+ item.onchange();
+}

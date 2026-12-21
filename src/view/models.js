@@ -9,6 +9,7 @@ export function buildPlayer(scene,number=7,detail=false,identity){
  const {legs,arms,spine}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail);
  const shadow=new T.Mesh(new T.CircleGeometry(.48,24),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.26,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.032;scene.add(shadow);
  const ring=new T.Mesh(new T.RingGeometry(.50,.55,28),new T.MeshBasicMaterial({color:0xc5fa76,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.036;scene.add(ring);
+ root.traverse(o=>{if(o.isMesh)o.castShadow=true;});
  return {root,body,legs,arms,spine,shadow,ring,phase:0};
 }
 export function animatePlayer(model,p,dt,charge=0){

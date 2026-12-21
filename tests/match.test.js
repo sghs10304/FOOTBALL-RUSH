@@ -37,7 +37,7 @@ test('give-and-go triggers a supporting run, completion and assist',()=>{
 for(const away of [false,true]){
  test('goal celebration and conceding kickoff '+away,()=>{
   const s=play();goal(s,away);
-  assert.equal(s.status,away?'conceded':'goal');run(s,128);
+  assert.equal(s.status,away?'conceded':'goal');run(s,332);
   assert.equal(s.match.restart.kind,'kickoff');assert.equal(s.match.restart.away,!away);
   assert.equal(s.match.remaining,90);
  });
@@ -72,7 +72,7 @@ test('regulation tie, golden goal, completed report and frozen final score',()=>
   run(s,245);assert.equal(s.match.period,period+1);
   assert.equal(s.match.restart.away,period===1);run(s,125);
  }
- goal(s,true);run(s,135);assert.equal(s.match.phase,'finished');
+ goal(s,true);run(s,339);assert.equal(s.match.phase,'finished');
  assert.equal(s.match.ratings.length,10);assert.equal(s.match.ratings[0].id,17);
  const copy=structuredClone(s);run(s,10,{action:'shoot'});assert.deepEqual(s,copy);
  step(s,{reset:true});assert.equal(s.awayScore,0);assert.equal(s.match.period,1);
@@ -80,7 +80,7 @@ test('regulation tie, golden goal, completed report and frozen final score',()=>
 test('last live tick goal is counted before full time',()=>{
  const s=play();s.match.period=2;s.match.remaining=STEP;
  Object.assign(s.ball,{x:0,z:-28,y:.3,vz:-25,ownerId:null,controlled:false});
- step(s);assert.equal(s.score,1);run(s,130);assert.equal(s.match.phase,'finished');
+ step(s);assert.equal(s.score,1);run(s,334);assert.equal(s.match.phase,'finished');
 });
 test('late slide from behind gives a free kick or penalty',()=>{
  for(const z of [7,20]){

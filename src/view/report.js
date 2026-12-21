@@ -1,3 +1,4 @@
+import {profile,card} from '../cards.js';
 import {roster} from '../core/roster.js';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -31,6 +32,7 @@ export function report(s){
  $('result-score').textContent=s.score+' – '+s.awayScore;
  $('result-phase').textContent=m.period===3?'GOLDEN GOAL  /  +'+clock(Math.floor(m.extra||0)):'FULL TIME  /  03:00';
  const mvp=m.ratings[0];
+ $('winner-card').innerHTML=card(profile(mvp).id,mvp.role,mvp.number,'',mvp.id);
  $('mvp').textContent=label(mvp)+'  ·  '+mvp.role+'  ·  '+mvp.rating.toFixed(1);
  const sums=(key,away)=>m.ratings.filter(p=>p.away===away).reduce((v,p)=>v+p[key],0);
  const share=Math.round(100*m.held[0]/Math.max(1,m.held[0]+m.held[1]));
@@ -51,5 +53,6 @@ export function report(s){
   }
   $('ratings').append(row);
  }
- $('history').textContent=m.goalLog.map(g=>['','전반','후반','연장'][g.period]+' '+clock(g.second)+' '+label(m.stats[g.id])+(g.own?' (자책골)':'')).join('　·　');
+ const winner=m.goalLog.filter(g=>g.away===!win)[Math.min(s.score,s.awayScore)];
+ $('history').textContent=m.goalLog.map(g=>['','전반','후반','연장'][g.period]+' '+clock(g.second)+' '+label(m.stats[g.id])+(g.own?' (자책골)':g.assist?' (도움 '+label(m.stats[g.assist])+')':'')+(g===winner?' · 결승골':'')).join('　·　');
 }

@@ -1,3 +1,5 @@
+import {profile,card} from '../cards.js';
+import {shirts} from '../core/match.js';
 const names={kickoff:'킥오프',goalKick:'골킥',throw:'스로인',penalty:'페널티킥',freeKick:'프리킥',corner:'코너킥'};
 const $=id=>document.getElementById(id);
 let previous,animation;
@@ -9,6 +11,8 @@ export function broadcast(s){
  if(!m){previous=null;return;}
  function write(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
  write('team-a',city?'CITY':'RUSH');write('team-b',city?'RUSH':'CITY');
+ write('half',m.period===3?'GOLDEN GOAL':m.period+'H');
+ if(phase==='goal'&&previous!=='goal'+m.period)$('goals').animate([{transform:'translateY(-35%)',opacity:.2},{transform:'none',opacity:1}],290);
  write('goals',s.score+'  –  '+s.awayScore);
  write('watch',$('time').textContent);
  hud.classList.toggle('city-first',city);
@@ -23,9 +27,30 @@ export function broadcast(s){
  write('cue',reset?names[m.restart.kind]:phase==='finished'?'FULL TIME':m.period===1?'HALF TIME':'GOLDEN GOAL');
  write('cue-score',reset?(m.restart.away?'상대 팀':'우리 팀')+'　/　'+(m.period===3?'골든골':m.period+'H'):
   $('team-a').textContent+'　'+s.score+' – '+s.awayScore+'　'+$('team-b').textContent);
+ const slots=$('lineups');
+ slots.replaceChildren();
+ const opening=reset&&m.restart.kind==='kickoff'&&m.counts.kickoff===1;
+ curtain.classList.toggle('opening',opening);
+ if(opening){
+  write('cue',$('team-a').textContent+'　VS　'+$('team-b').textContent);write('cue-score','');
+  for(const team of [[...s.players,s.homeKeeper],[...s.rivals,s.keeper]]){
+   const row=document.createElement('div');
+   row.innerHTML=team.map(q=>card(profile(q).id,q.role,shirts[q.id],'',q.id)).join('');
+   slots.append(row);
+  }
+ }else if(phase==='break'){
+  const stats=Object.values(m.stats);
+  const total=m.held[0]+m.held[1];
+  const sum=(away,key)=>stats.reduce((n,p)=>n+(p.away===away?p[key]:0),0);
+  if(stats.length)slots.textContent=(total?'점유율  '+Math.round(100*m.held[0]/total)+'% – '+Math.round(100*m.held[1]/total)+'%　':'')+
+   '슈팅  '+sum(false,'shots')+' – '+sum(true,'shots')+'　패스 성공  '+sum(false,'complete')+' – '+sum(true,'complete');
+ }else if(reset){
+  const p=[...s.players,...s.rivals,s.keeper,s.homeKeeper].find(q=>q.id===m.restart.taker);
+  if(p)slots.innerHTML=card(profile(p).id,p.role,shirts[p.id],'',p.id);
+ }
  animation=curtain.animate([
   {opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)',offset:.61},
   {opacity:0,transform:'translateX(-12%)'}
- ],{duration:reset?(m.restart.manual?1150:1480):2300,easing:'ease-in-out'});
+ ],{duration:opening?1850:reset?(m.restart.manual?1000:1400):2650,easing:'ease-in-out'});
 }
 export function resetBroadcast(){previous=null;animation?.cancel();}

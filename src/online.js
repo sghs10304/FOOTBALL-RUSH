@@ -11,9 +11,9 @@ const invite=location.hash.slice(1).toUpperCase();
 const valid=code=>/^[A-Z2-9]{8}$/.test(code);
 
 export function setupOnline(start,home,clear){
- let ws,code,side,token,live=false,paused=false,ping=0,retries=0,heartbeat,timeout,retry;
+ let ws,code,side,token,live=false,paused=false,ping=null,retries=0,heartbeat,timeout,retry;
  let frame,buffer=timeline(),lastKeys,pressedAt,action;
- const notice=t=>$('net-status').textContent=t;
+ const notice=t=>{if($('net-status').textContent!==t)$('net-status').textContent=t;};
  const send=obj=>{if(ws?.readyState===1)ws.send(JSON.stringify(obj));};
  function leave(msg=''){
   send({type:'leave'});ws?.close();ws=null;side=undefined;
@@ -32,7 +32,7 @@ export function setupOnline(start,home,clear){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
   timeout=setTimeout(()=>sock.close(),resume?8000:28000);
-  sock.onopen=()=>send({type:'join',squad:loadSquad(),token,create,resume,public:create&&$('public-room').checked});
+  ping=null;sock.onopen=()=>send({type:'join',presentation:1,squad:loadSquad(),token,create,resume,public:create&&$('public-room').checked});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);
@@ -62,7 +62,7 @@ export function setupOnline(start,home,clear){
    paused=false;frame=s;buffer.push(s,performance.now());
    if(s.match.phase==='finished')$('network').hidden=true;
    else $('network').hidden=false;
-   notice((side?'CITY · 레드':'RUSH · 민트')+'　'+ping+' ms');
+   notice((side?'CITY · 레드':'RUSH · 민트')+(ping==null?' · 연결됨':(' · '+ping+' ms'+(ping>180?' · 불안정':''))));
   };
   sock.onclose=e=>{
    if(ws!==sock)return;
@@ -123,6 +123,7 @@ export function setupOnline(start,home,clear){
  $('leave').onclick=()=>leave();
  return {
   get busy(){return !!ws;},leave,directory,
+  skip(tick){send({type:"skip",tick});},
   again(){send({type:'again'});$('again').disabled=true;$('again').textContent='상대 대기 중…';},
   sample(input){
    if(paused||!frame||frame.match.phase==='finished')return frame;
