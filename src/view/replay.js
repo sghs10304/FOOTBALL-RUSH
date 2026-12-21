@@ -1,7 +1,7 @@
 // Six seconds at 30 samples/s. Never retain mutable physics objects or match logs.
 export function createReplay(){
  const frames=new Array(180);
- let head=0,count=0,play=0,duration=0;
+ let head=0,count=0,play=0,duration=0,endSign=1;
  const copy=p=>({...p,trick:p.trick?{...p.trick}:null,run:null,space:null,readTrick:null});
  function clear(){head=count=duration=play=0;}
  function record(s){
@@ -15,14 +15,23 @@ export function createReplay(){
   head=(head+1)%frames.length;count=Math.min(frames.length,count+1);
  }
  function begin(){
-  if(count<15)return;
-  duration=Math.min(3.8,count/23);play=duration;
+  if(count<2)return;
+  endSign=Math.sign(frames[(head+179)%180].ball.z)||1;
+  duration=Math.max(1.1,Math.min(3.8,count/23));play=duration;
  }
- return {record,begin,clear,get playing(){return play>0;},advance(dt){play=Math.max(0,play-dt);},
+ function skip(s,step){
+  if(s.duel||s.match?.phase!=='goal')return;
+  if(!play&&s.goalTimer>.34){
+   begin();
+   if(play){s.goalTimer=step;return;}
+  }
+  clear();s.goalTimer=step;
+ }
+ return {record,begin,clear,skip,get playing(){return play>0;},advance(dt){play=Math.max(0,play-dt);},
   frame(){
    if(!play)return null;
    const t=1-play/duration;
    const offset=Math.floor((count-1)*(1-(1-t)**1.45));
-   return frames[(head-count+frames.length+offset)%frames.length];
+   return {...frames[(head-count+frames.length+offset)%frames.length],endSign};
   }};
 }

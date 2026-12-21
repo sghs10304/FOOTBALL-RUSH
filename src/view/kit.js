@@ -144,10 +144,11 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
  pelvis.loft(ink,[[857,176,109,-8],[933,184,127,-8],[995,154,102],[1030,137,91]]);
  pelvis.finish();body.children.at(-1).position.y=offset;
  const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
- const torso=sculpt(chest);
+ const neck=joint(chest,0,1.52),head=joint(neck,0,.08),faceRoot=joint(head,0,-1.60);
+ const torso=sculpt(faceRoot);
  if(faces[face]||face==='mbappe'||face==='ronaldo'){
   torso.loft(skin,[[1460,89,78,-7],[1510,74,72,-12],[1540,59,62,-10],[1600,56,63,-9],[1655,61,73,-14]]);
-    addHead(T,chest,faces[face]||(face==='ronaldo'?crAtlas:atlas),face!=='mbappe',detail,face);
+    addHead(T,faceRoot,faces[face]||(face==='ronaldo'?crAtlas:atlas),face!=='mbappe',detail,face);
   if(face==='haaland')torso.oval(hair,0,1720,-119,34,33,36);
   if(['jude','salah','vini'].includes(face)){
    const count=detail?285:14;
@@ -162,7 +163,8 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
    }
   }
  }else portrait(torso,face,skin,hair);
- jersey(torso,profile.number??id,teal);
+ torso.finish();
+ jersey(sculpt(chest),profile.number??id,teal);
  const legs=[],arms=[];
  for(const s of [-1,1]){
   const hip=joint(body,s*.102,.91+offset),knee=joint(hip,0,-.422);
@@ -187,19 +189,20 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
   shoe.finish();legs.push({hip,knee,ankle});
   const shoulder=joint(chest,s*.201,1.404),elbow=joint(shoulder,0,-.294);
   shoulder.scale.y=armLength;shoulder.rotation.z=s*.155;
-  const arm=sculpt(shoulder),hand=sculpt(elbow);
+  const wrist=joint(elbow,0,-.245),arm=sculpt(shoulder),sleeve=sculpt(elbow),hand=detail||id<=2?sculpt(joint(wrist,0,.245)):sleeve;
   arm.loft(skin,[[-329,37,41],[-286,45,46],[-218,54,62,3],[-139,57,61]]);
   arm.loft(teal,[[-183,67,77],[-90,72,85],[-19,76,88],[30,65,72],[57,39,50,-3,-s*14],[65,18,28,0,-s*32]]);
   arm.loft(ink,[[-188,69,79],[-160,70,81]]);
   arm.loft(lime,[[-178,72,83],[-171,72,83]]);
   arm.finish();
-  hand.loft(skin,[[-263,29,32],[-206,32,36],[-98,46,51],[-54,48,53],[12,39,42]]);
-  if(s===-1)hand.loft(white,[[-253,32,35],[-218,34,38]]);
+  sleeve.loft(skin,[[-263,29,32],[-206,32,36],[-98,46,51],[-54,48,53],[12,39,42]]);
+  if(s===-1)sleeve.loft(white,[[-253,32,35],[-218,34,38]]);
+  if(hand!==sleeve)sleeve.finish();
   hand.oval(skin,0,-291,0,28,57,43);
   hand.oval(skin,-s*17,-301,36,16,39,18);
   for(let j=0;j<4;j++)hand.oval(skin,-s*5,-335,24-16*j,17,32-j*2,11,8);
   if(id<=2)hand.oval(white,0,-345,0,86,139,74);
-  hand.finish();arms.push({shoulder,elbow});
+  hand.finish();arms.push({shoulder,elbow,wrist});
  }
- return {legs,arms,spine};
+ return {legs,arms,spine,neck,head};
 }

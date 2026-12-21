@@ -1,4 +1,5 @@
 // Local +Z is forward. Solve the ankle target with the actual kit bone lengths.
+const headContact=type=>type==='header'||type==='diving';
 const A=.422,B=.400,TAU=Math.PI*2;
 const sat=x=>Math.max(0,Math.min(1,x));
 const ease=t=>t*t*(3-2*t);
@@ -17,9 +18,9 @@ function solve(leg,z,down,pitch){
 export function poseRunner(m,p,dt){
  if(m.body.rotation)m.body.rotation.x=0;
  const speed=Math.hypot(p.vx,p.vz);
- const blend=1-Math.exp(-dt*18);
+ const blend=m.joints?1:1-Math.exp(-dt*18);
  const run=sat(speed/8.7),brake=p.brake||0,effort=sat(speed/3);
- const cadence=1.48+.91*run+(p.close?.35:0);
+ const cadence=(1.48+.91*run+(p.close?.35:0))/Math.sqrt(m.legs[0].hip.scale?.y||1);
  // Nudge touchdown toward the contact frame without resetting a swinging leg.
  if(p.dribble&&p.stride>=.24&&speed>4&&!brake){
   const goal=p.foot===1?.5:0;
@@ -61,7 +62,8 @@ export function poseRunner(m,p,dt){
    const cushion=Math.sin(Math.PI*p.receive/.21);
    z=mix(z,.34,cushion);lift+=.11*cushion;
   }
-  solve(leg,z,.822-sink-lift,pitch);
+  const length=leg.hip.scale?.y||1;
+  solve(leg,z/length,.822-(sink+lift)/length,pitch);
   leg.ankle.rotation.y=plant&&side===p.plantSide?Math.sin(p.plantYaw-p.yaw)*.48*plant:0;
   leg.hip.rotation.z=side*(.035+.13*brake+.17*plant+(p.shield?.24:0));
   const swing=Math.cos(TAU*(t+.1))*effort;
@@ -79,7 +81,13 @@ export function poseRunner(m,p,dt){
   const leg=m.legs[p.strikeFoot===-1?0:1];
   const short=['pass','drive','through'].includes(p.strike);
   const angle=short?-.8:p.strike==='running'?-1.46:p.strike==='volley'?-1.84:p.strike==='chip'?-1.05:-1.28;
-  leg.hip.rotation.x=mix(leg.hip.rotation.x,angle,strike);
+  if(p.strike==='offBalance')m.spine.rotation.z+=.55*strike*(p.strikeFoot||1);
+  if(p.strike==='low')m.spine.rotation.x+=.36*strike;
+  if(p.strike==='halfVolley'){
+   m.body.position.y-=.07*strike;m.spine.rotation.x+=.18*strike;
+   leg.hip.rotation.x-=.54*strike;
+  }
+  if(!headContact(p.strike))leg.hip.rotation.x=mix(leg.hip.rotation.x,angle,strike);
   if(short||p.strike==='curve')leg.ankle.rotation.y=(p.strikeFoot||1)*.57*strike;
   if(p.strike==='outside')leg.ankle.rotation.y=-(p.strikeFoot||1)*.53*strike;
   if(p.strike==='overhead'){
@@ -88,7 +96,12 @@ export function poseRunner(m,p,dt){
    m.body.rotation.x=1.15*strike;m.body.position.y+=.31*strike;
   }else if(p.strike==='header')m.spine.rotation.x=.48*strike;
   else if(p.strike==='first')m.spine.rotation.y+=.47*strike;
-  leg.knee.rotation.x=mix(leg.knee.rotation.x,.22,strike);
+  if(!headContact(p.strike)){
+   m.spine.rotation.y-=(p.strikeFoot||1)*strike*(short?.18:.55);
+   const support=m.legs[leg===m.legs[0]?1:0];
+   support.knee.rotation.x+=.26*strike;support.hip.rotation.x-=.14*strike;
+  }
+  if(!headContact(p.strike))leg.knee.rotation.x=mix(leg.knee.rotation.x,p.strike==='halfVolley'?.46:.22,strike);
   leg.ankle.rotation.x=mix(leg.ankle.rotation.x,.55,strike);
  }
 }

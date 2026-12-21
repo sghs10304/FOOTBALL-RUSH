@@ -1,3 +1,4 @@
+import {recover} from './fitness.js';
 import {prepare,distribution} from './restarts.js';
 import {BALL,FIELD,clamp} from './config.js';
 import {keeper} from './keeper.js';
@@ -24,12 +25,12 @@ export function initMatch(s,make){
  restart(s,'kickoff',false,0,0);
 }
 function resetPlayer(p,x,z){
- Object.assign(p,{strike:null,jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
+ Object.assign(p,{strike:null,wallPose:false,jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
   pushPose:0,pushBuffer:0,trick:null,shield:false,challenge:null,followTime:0,plant:0,scoop:0,stun:0,
   throwIn:false,throwMotion:0,followThrow:0,space:null,task:null,jockey:false,brake:0,turn:0,sprinting:false,close:false,readyAt:0,dribble:false,cooldown:0});
 }
 export function restart(s,kind,away,x,z){
- s.hold=null;s.setKick=null;s.match.noHands=null;s.match.backpass=null;
+ s.hold=null;s.setKick=null;s.match.wall=null;s.match.noHands=null;s.match.backpass=null;
  const m=s.match,dir=away?1:-1,team=away?s.rivals:s.players;
  const kick=kind==='kickoff',corner=kind==='corner',gk=kind==='goalKick';
  const foul=['freeKick','penalty','indirect'].includes(kind);
@@ -48,6 +49,9 @@ export function restart(s,kind,away,x,z){
    if(corner){
     tz=dir*(q.away===away?[23,19,19,9]:[14,21,21,24])[i];
     tx=[0,-5,5,q.away===away?1.8:.48][i];
+    if(q.baseX!=null&&i!==0&&i!==3){
+     tx+=q.baseX*.12;tz+=dir*(q.role==='DF'?(q.away===away?-3:1):q.role==='ST'?1:0);
+    }
     if(q.away===away&&i===3){tx=Math.sign(x)*11;tz=dir*23;}
    }
    if(kind==='penalty'){
@@ -61,16 +65,20 @@ export function restart(s,kind,away,x,z){
   }
   if((kind==='freeKick'||kind==='indirect')&&q.away!==away&&dir*z>8&&i<Math.min(2,group.length-1)){
    const d=Math.max(.1,Math.hypot(x,dir*28-z));
-   tx=x*(1-4.7/d)+(i-.5)*.75;tz=z+(dir*28-z)*4.7/d;
+   const gap=Math.min(4.7,d*.78),offset=(i-(Math.min(2,group.length-1)-1)/2)*.73;
+   tx=x*(1-gap/d)+offset*(28-dir*z)/d;tz=z+(dir*28-z)*gap/d+offset*dir*x/d;
+   m.wall??={taker:taker.id,x,z,spots:[]};
+   m.wall.spots.push({id:q.id,x:tx,z:tz});
   }
   if(q===taker){tx=x*(corner||kind==='throw'?.96:1);tz=z-dir*.6;}
   resetPlayer(q,tx,tz);
+  if(m.wall?.spots.some(a=>a.id===q.id)){q.wallPose=true;q.yaw=Math.atan2(x-tx,z-tz);}
  });
  for(const k of [s.keeper,s.homeKeeper])Object.assign(k,keeper(k===s.homeKeeper));
  if(gk){taker.x=x;taker.z=z-dir*.55;}
  if(corner){taker.x=x+Math.sign(x)*.62;taker.z=z;taker.yaw=Math.atan2(-x,dir*23-z);}
  if(kind==='throw'){taker.yaw=-Math.sign(x)*Math.PI/2;taker.throwIn=true;taker.x=Math.sign(x)*17;taker.z=z;}
- Object.assign(s.ball,{x,z,y:kind==='throw'?1.93:BALL.radius,vx:0,vy:0,vz:0,spin:0,controlled:true,ownerId:taker.id,touchDrag:1.2});
+ Object.assign(s.ball,{bounceAt:null,x,z,y:kind==='throw'?1.93:BALL.radius,vx:0,vy:0,vz:0,spin:0,controlled:true,ownerId:taker.id,touchDrag:1.2});
  Object.assign(s,{counter:away,activeId:away||gk?(kick?s.players[0]:s.players.at(-1)).id:taker.id,charge:0,action:null,modifier:null,helper:null,
   status:'restart',passTarget:null,meet:null,kickEvent:null,goalTimer:0,controlLock:0,cancelHeld:false,lastPush:false});
  if(s.duel)s.remoteId=away&&!gk?taker.id:(kick?s.rivals[0]:s.rivals.at(-1)).id;
@@ -130,10 +138,13 @@ function delay(m,dt){
 export function clock(s,dt,input={},guest={}){
  const m=s.match;
  if(m.phase==='finished')return true;
+ if(m.phase==='restart'||m.phase==='break'||s.goalTimer){
+  for(const team of [s.players,s.rivals])for(const q of team)recover(q,dt,14);
+ }
  if(m.phase==='break'){
   if((m.wait-=dt)<=0){
    m.debt=m.added=m.grace=0;m.period++;m.remaining=m.period===3?0:90;
-   for(const p of [...s.players,...s.rivals])p.stamina=Math.min(100,p.stamina+35);
+   for(const p of [...s.players,...s.rivals]){p.stamina=100;p.load=(p.load||0)*.45;}
    restart(s,'kickoff',m.period===2,0,0);
   }
   return true;
@@ -185,7 +196,16 @@ export function clock(s,dt,input={},guest={}){
    taker.throwIn=false;
    if(['penalty','freeKick','indirect'].includes(r.kind)){
     s.setKick=r.kind;
-    // The user keeps control on attacking free kicks. AI penalties are struck immediately.
+    if(r.away&&!s.duel&&r.kind==='indirect'){
+     feed(s,taker,team.find(q=>q!==taker));s.setKick=null;
+    }else if(r.away&&!s.duel&&r.kind==='freeKick'&&r.z>10){
+     const dz=28-r.z,dx=(r.x>=0?-2.25:2.25)-r.x,d=Math.hypot(dz,dx),v=20,t=d/v;
+     Object.assign(s.ball,{vx:v*dx/d,vz:v*dz/d,vy:Math.min(7,1/t+4.905*t),controlled:false,ownerId:null});
+     if(m.wall)m.wall.until=s.tick+26;
+     taker.kick=.34;taker.kickDir=Math.atan2(dx,dz);m.stats[taker.id].shots++;
+     s.kickEvent={tick:s.tick,pass:false,power:.6,id:taker.id,x:r.x,y:s.ball.y,z:r.z};
+     s.setKick=null;s.status='awayShot';s.controlLock=.24;m.shotAt=s.tick;
+    }
     if(r.kind==='penalty'&&r.away&&!s.duel){
      const dx=(s.tick%2?1:-1)*(2.1+s.tick%9*.13);
      Object.assign(s.ball,{vx:dx*3.5,vz:24.5,vy:5,controlled:false,ownerId:null});

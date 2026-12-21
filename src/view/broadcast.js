@@ -60,6 +60,6 @@ export function broadcast(s){
  animation=curtain.animate([
   {opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)',offset:.61},
   {opacity:0,transform:'translateX(-12%)'}
- ],{duration:opening?1850:reset?(m.restart.manual?1000:1400):2650,easing:'ease-in-out'});
+ ],{delay:opening?0:reset?320:phase==='finished'?1250:900,duration:opening?1850:reset?(m.restart.manual?850:1170):phase==='finished'?800:2300,easing:'ease-in-out'});
 }
 export function resetBroadcast(){previous=null;animation?.cancel();}

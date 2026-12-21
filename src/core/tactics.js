@@ -1,3 +1,4 @@
+import {fatigue} from './fitness.js';
 import {challenge} from './rules.js';
 import {stat} from './ratings.js';
 import {move,contact} from './movement.js';
@@ -82,10 +83,12 @@ function defendShape(s,team,enemies,active,dt){
   active&&gap(active,b)<4?active:closest(available,b);
  const threats=enemies.filter(e=>e.id!==b.ownerId).sort((a,c)=>(c.z-a.z)*dir);
  const spare=available.filter(q=>q!==pressure);
- const anchor=spare.find(q=>q.role==='DF')||spare[0];
+ const coverScore=q=>Math.abs(q.x-b.x)*.25+Math.abs(q.z-(b.z+dir*5))*.35-(q.role==='DF'?4:0)-stat(q,'awareness')*.05;
+ const anchor=spare.sort((a,c)=>coverScore(a)-coverScore(c))[0];
  const carrier=enemies.find(t=>t.id===b.ownerId);
  for(const q of available){
   let x,z;
+  if(q.wallPose)continue;
   if(q===pressure){
    q.task='press';
    if(carrier?.trick&&gap(carrier,q)<2.65&&q.readTrick!==carrier.trick){
@@ -100,7 +103,7 @@ function defendShape(s,team,enemies,active,dt){
     x=b.x*.9;z=b.z+dir*clamp(1.1+dir*b.vz*.25,1.1,3.4);
    }
   }else{
-   const target=threats.length?threats.reduce((a,c)=>gap(a,q)<gap(c,q)?a:c):carrier||b;
+   const target=threats.length?threats.reduce((a,c)=>gap(a,q)+.3*Math.abs(a.x-(q.baseX||0))<gap(c,q)+.3*Math.abs(c.x-(q.baseX||0))?a:c):carrier||b;
    threats.splice(threats.indexOf(target),1);
    q.task='mark';
    x=target.x*.65+b.x*.19+(q.baseX||0)*.16;z=target.z*.71+b.z*.29+dir*1.1;
@@ -142,14 +145,14 @@ export function tactics(s,p,dt,defender){
  if(s.tick<=s.challengeUntil&&!((s.duel||s.counter)&&p.challenge&&s.tick-s.lostAt>=2))return;
  if(Math.hypot(b.vx,b.vz)>20){
   // A planted defender can block a low shot even when it is too fast to trap.
-  for(const q of defense)if(gap(q,b)<.58){
+  for(const q of defense)if(!q.wallPose&&gap(q,b)<.58){
    b.vz*=-.35;b.vx=b.vx*.4+(q.x>b.x?-5:5);b.vy=2.1;
    m.last=q.id;m.assist=null;s.challengeUntil=s.tick+9;s.status='block';break;
   }
   return;
  }
  for(const q of defense){
-  if(q.stun>s.tick||q.down>0)continue;
+  if(q.wallPose||q.stun>s.tick||q.down>0)continue;
   const d=gap(q,b);
   let reach=q===p?q.jockey?.82:.49:q.id===s.helper?.98:.78;
   if(q===p&&p.challenge){
@@ -163,7 +166,7 @@ export function tactics(s,p,dt,defender){
   if(carrier?.shield&&gap(q,carrier)<d)reach*=.42;
   if(carrier?.trick)reach*=.58;
   const key=q.challenge==='stand'?'stand':q.challenge==='slide'?'slide':carrier?'mark':'intercept';
-  reach*=1+(stat(q,key)-75)*.004;
+  reach*=1+(stat(q,key)-75)*.004-.045*fatigue(q);
   if(q===p&&q.contain&&!carrier&&d<1.18&&Math.abs(b.z)>15){
    touch(s,q);Object.assign(b,{vx:(q.x>0?-1:1)*5,vz:q.away?19:-19,vy:6,controlled:false,ownerId:null});
    q.kick=.34;q.kickDir=q.away?0:Math.PI;s.controlLock=.26;s.status='clear';return;

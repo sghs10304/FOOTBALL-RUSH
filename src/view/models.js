@@ -6,16 +6,36 @@ function part(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,materia
 function pivot(parent,x,y,z){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
 export function buildPlayer(scene,number=7,detail=false,identity){
  const root=new T.Group();scene.add(root);const body=pivot(root,0,0,0);
- const {legs,arms,spine}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail);
+ const {legs,arms,spine,neck,head}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail);
  const shadow=new T.Mesh(new T.CircleGeometry(.48,24),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.26,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.032;scene.add(shadow);
  const ring=new T.Mesh(new T.RingGeometry(.50,.55,28),new T.MeshBasicMaterial({color:0xc5fa76,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.036;scene.add(ring);
  root.traverse(o=>{if(o.isMesh)o.castShadow=true;});
- return {root,body,legs,arms,spine,shadow,ring,phase:0};
+ const joints=[body,spine,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.ankle]),...arms.flatMap(a=>[a.shoulder,a.elbow,a.wrist])];
+ return {root,body,legs,arms,spine,neck,head,shadow,ring,phase:0,joints,
+  previous:joints.map(j=>j.quaternion.clone()),clock:0};
 }
-export function animatePlayer(model,p,dt,charge=0){
+export function animatePlayer(model,p,dt,charge=0,ball=null,event=null){
+ const {joints,previous,neck,head}=model;
+ model.clock+=dt;
+ // Rebuild the target pose independently so additive offsets cannot accumulate.
+ for(const joint of joints)joint.rotation.set(0,0,0);
  model.root.position.set(p.x,0,p.z);
  model.root.rotation.y=p.yaw;
  poseRunner(model,p,dt);
+ const speed=Math.hypot(p.vx,p.vz),breath=Math.sin(model.clock*3.2+p.id)*Math.max(0,1-speed/2);
+ const look=ball?Math.atan2(ball.x-p.x,ball.z-p.z)-p.yaw:0;
+ neck.rotation.y=.43*Math.sin(look);
+ head.rotation.y=.18*Math.sin(look);
+ head.rotation.x=ball?Math.max(-.32,Math.min(.24,(1.3-ball.y)*.17))-.45*model.spine.rotation.x:0;
+ model.spine.rotation.x+=.017*breath;
+ for(const arm of model.arms)arm.wrist.rotation.x=.09*breath+(p.mode==='hold'?-.45:0);
+ if(p.jockey||p.wallPose){
+  model.body.position.y-=.045;
+  for(const [i,l] of model.legs.entries()){
+   l.hip.rotation.z+=(i?1:-1)*.19;l.knee.rotation.x+=.23;l.hip.rotation.x-=.12;
+   model.arms[i].shoulder.rotation.z+=(i?1:-1)*(p.wallPose?-.12:.39);
+  }
+ }
  if(p.jump){
   model.body.position.y+=p.jump;
   model.spine.rotation.x+=p.jump*.63;
@@ -25,10 +45,11 @@ export function animatePlayer(model,p,dt,charge=0){
  if(charge>0&&!p.throwIn){
   const wind=Math.min(1,charge*3);
   model.spine.rotation.y-=wind*.28;
-  model.arms[0].shoulder.rotation.z-=wind*.49;
+  const foot=p.strikeFoot===-1?0:1;
+  model.arms[1-foot].shoulder.rotation.z+=(foot?-1:1)*wind*.49;
   const planted=wind*Math.max(0,1-Math.hypot(p.vx,p.vz)/2);
-  model.legs[1].hip.rotation.x+=planted*.36;
-  model.legs[1].knee.rotation.x+=planted*.68;
+  model.legs[foot].hip.rotation.x+=planted*.36;
+  model.legs[foot].knee.rotation.x+=planted*.68;
  }
  if(p.trick){
   const {time:t,name,side,start,exit}=p.trick;
@@ -100,6 +121,32 @@ export function animatePlayer(model,p,dt,charge=0){
   model.legs[1].hip.rotation.x-=turn*.81;
  }
  if(p.kick>0&&p.strike!=='overhead')model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
+ // Align the striking boot with the recorded contact rather than chasing the departing ball.
+ if(event?.id===p.id&&p.kick>.255&&!event.header&&event.y<.6){
+  const leg=model.legs[p.strikeFoot===-1?0:1];
+  const distance=Math.hypot(event.x-p.x,event.z-p.z);
+  const reach=Math.min(.94,Math.max(.05,distance-.19));
+  const weight=Math.min(1,(p.kick-.255)/.07);
+  leg.hip.rotation.x+=(-Math.asin(reach)-leg.hip.rotation.x)*weight;
+  leg.knee.rotation.x+=(.12-leg.knee.rotation.x)*weight;
+  leg.ankle.rotation.x=-leg.hip.rotation.x-leg.knee.rotation.x;
+ }
+ if(p.result){
+  const win=p.result>0;
+  model.spine.rotation.x=win?-.14:.33;neck.rotation.x=win?-.22:.46;
+  for(const [i,a] of model.arms.entries()){
+   a.shoulder.rotation.z=(i?1:-1)*(win?2.54+.28*Math.sin(model.clock*7+i):.28);
+   a.elbow.rotation.x=win?-.75:-.2;
+  }
+ }
+ const sharp=p.kick>0||p.jump||p.challenge||p.trick||p.dive;
+ const alpha=1-Math.exp(-Math.max(0,dt)*(sharp?48:speed>4?36:21));
+ for(let i=0;i<joints.length;i++){
+  const q=joints[i].quaternion;
+  if(model.posed)q.slerp(previous[i],1-alpha);
+  previous[i].copy(q);
+ }
+ model.posed=true;
  model.shadow.position.set(p.x,.032,p.z);model.ring.position.set(p.x,.036,p.z);
 }
 export function buildBall(scene,radius){const root=new T.Group();scene.add(root);

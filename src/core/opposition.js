@@ -1,3 +1,4 @@
+import {spend,fatigue} from './fitness.js';
 import {move,contact} from './movement.js';
 import {clamp} from './config.js';
 
@@ -38,7 +39,8 @@ export function defendInput(s,p,input,dt){
  const rising=kind&&(!s[held]||kind!==s[held]);
  s[held]=kind;
  if(rising&&s.tick>=Math.max(s[team]||0,p.readyAt||0)){
-  p.challenge=kind;p.readyAt=s[team]=s.tick+({slide:144,stand:57,shoulder:39})[kind];
+  spend(p,kind==='slide'?3:kind==='stand'?1.3:1);
+  p.challenge=kind;p.readyAt=s[team]=s.tick+({slide:144,stand:57,shoulder:39})[kind]+Math.round(5*fatigue(p));
   p.until=s.tick+({slide:27,stand:11,shoulder:8})[kind];
   p.lunge=Math.hypot(input.x||0,input.z||0)>.1?Math.atan2(input.x||0,input.z||0):Math.atan2(dx,dz);
  }

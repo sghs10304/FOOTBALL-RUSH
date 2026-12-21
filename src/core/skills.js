@@ -1,3 +1,4 @@
+import {spend} from './fitness.js';
 import {stat} from './ratings.js';
 import {FIELD,clamp} from './config.js';
 
@@ -58,12 +59,12 @@ export function skillMove(s,p,input,dt,move){
   p.trick=null;return false;
  }
  const x=input.x||0,z=input.z||0;
- if(s.tick>=(p.scoopReady||0)&&input.skill&&tricks[input.skill]&&(p.skillStars??3)>=requirement[input.skill]&&!p.cooldown&&!p.trick&&p.stamina>=5){
+ if(s.tick>=(p.scoopReady||0)&&input.skill&&tricks[input.skill]&&(p.skillStars??3)>=requirement[input.skill]&&!p.cooldown&&!p.trick){
   const dir=x||z?Math.atan2(x,z):p.yaw;
   const delta=Math.atan2(Math.sin(dir-p.yaw),Math.cos(dir-p.yaw));
   const side=input.skillSide||(Math.abs(delta)<.1?-(p.foot||1):Math.sign(delta));
   p.trick={name:input.skill,time:0,start:p.yaw,side,exit:p.yaw+(input.skillSide?(input.skill==='feint'?-side:side)*.69:Math.abs(delta)<.1?side*.58:clamp(delta,-1.8,1.8))};
-  p.cooldown=tricks[input.skill]+.37;p.stamina-=5;p.touch=0;p.burst=0;
+  p.cooldown=tricks[input.skill]+.37;spend(p,2);p.touch=0;p.burst=0;
  }
  const trick=p.trick;
  if(!trick&&!input.shield)return false;
