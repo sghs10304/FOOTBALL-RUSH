@@ -8,14 +8,14 @@ function shot(n,x){
  return s;
 }
 test('keeper parries a central power shot into live play',()=>{
- const s=shot(35,0);
+ const s=shot(30,0);
  for(let i=0;i<100&&!s.saves;i++)step(s);
  assert.equal(s.status,'save');assert.equal(s.saves,1);
  assert.equal(s.score,0);assert(s.ball.vz>0);
 });
 test('keeper commits to the correct side but a perfect corner beats the dive',()=>{
  for(const x of [-1,1]){
-  const s=shot(35,x);
+  const s=shot(30,x);
   frames(s,85);
   assert.equal(s.keeper.dive,x);
   assert.equal(s.score,1);
@@ -24,12 +24,12 @@ test('keeper commits to the correct side but a perfect corner beats the dive',()
 test('a low ordinary corner shot can be parried',()=>{
  const s=shot(25,1);frames(s,120);assert.equal(s.saves,1);
 });
-test('only 33 through 37 ticks grant power, charge caps after 50',()=>{
- for(const n of [32,33,35,37,38,50]){
-  const s=shot(n,1),perfect=n>=33&&n<=37;
+test('only 28 through 31 ticks grant power, charge caps after 42',()=>{
+ for(const n of [27,28,30,31,32,42]){
+  const s=shot(n,1),perfect=n>=28&&n<=31;
   assert.equal(s.kickEvent.perfect,perfect);
   assert.equal(s.lastShot===34,perfect);
-  if(n===50)assert.equal(s.kickEvent.power,1);
+  if(n===42)assert.equal(s.kickEvent.power,1);
  }
 });
 test('S cancels D into a scoop and consumes held keys',()=>{
@@ -48,7 +48,7 @@ test('runner keeps lane then falls back into support',()=>{
  assert.equal(runner.run,null);assert(runner.z>forward+3);
 });
 test('after a goal the ball settles inside the net and the keeper recovers',()=>{
- const s=shot(35,1);frames(s,145);
+ const s=shot(30,1);frames(s,145);
  assert.equal(s.score,1);assert.equal(s.keeper.reach,0);
  assert(s.ball.z<-28&&s.ball.z>-30.2);assert(s.ball.y<.2);
 });

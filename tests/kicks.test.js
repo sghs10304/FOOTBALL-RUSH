@@ -36,7 +36,7 @@ for(const [action,modifier] of [['pass'],['pass','drive'],['through'],['through'
  });
 }
 test('curved shots from opposite wings bend in opposite directions',()=>{
- const a=play('shoot','curve',40,-6,false),b=play('shoot','curve',40,6,false);
+ const a=play('shoot','curve',33,-6,false),b=play('shoot','curve',33,6,false);
  assert(a.ball.spin*b.ball.spin<0);
  for(let i=0;i<150;i++){step(a);step(b);}
  assert.equal(a.score,1);assert.equal(b.score,1);

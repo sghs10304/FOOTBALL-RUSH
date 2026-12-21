@@ -53,7 +53,12 @@ export function animatePlayer(model,p,dt,charge=0){
   }else if(challenge==='stand')model.legs[1].hip.rotation.x=-.91;
   else if(challenge==='shoulder')model.spine.rotation.z=.42;
  }
- if(p.id===1){
+ if(p.throwIn){
+  for(const arm of model.arms){
+   arm.shoulder.rotation.x=-2.75;arm.elbow.rotation.x=-.57;
+  }
+ }
+ if(p.id<=2){
   const reach=p.reach;
   model.body.rotation.z=-p.dive*reach*1.08;
   model.body.position.y+=.46*reach;

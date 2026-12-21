@@ -9,8 +9,8 @@ export function createRenderer(canvas){
  const scene=new T.Scene();scene.background=new T.Color(0x0a1439);scene.fog=new T.Fog(0x0a1439,60,125);
  scene.add(new T.HemisphereLight(0xe6f5ff,0x647292,2.35));const light=new T.DirectionalLight(0xe3faff,2.3);light.position.set(-18,25,18);scene.add(light);
  buildArena(scene);
- const goalie=buildPlayer(scene,1),motion=matchMedia('(prefers-reduced-motion: reduce)');
- goalie.ring.visible=false;const drawAim=buildAim(scene,canvas);const drawCourse=courseMarkers(scene);const players=new Map(),ball=buildBall(scene,BALL.radius);const camera=new T.PerspectiveCamera(49,1,.1,200);
+ const home=buildPlayer(scene,2),goalie=buildPlayer(scene,1),motion=matchMedia('(prefers-reduced-motion: reduce)');
+ home.ring.visible=goalie.ring.visible=false;const drawAim=buildAim(scene,canvas);const drawCourse=courseMarkers(scene);const players=new Map(),ball=buildBall(scene,BALL.radius);const camera=new T.PerspectiveCamera(49,1,.1,200);
  const followPosition=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),previousBall=new T.Vector3(0,BALL.radius,9);const look=new T.Vector3();let first=true,tracking=0,powerZoom=0;
  const ballShadow=new T.Mesh(new T.CircleGeometry(.26,16),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;scene.add(ballShadow);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -19,12 +19,14 @@ export function createRenderer(canvas){
  return {preview(){preview??=studio(renderer,canvas);preview();},quality(mode){renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){drawCourse(s.course);
   goalie.root.visible=goalie.shadow.visible=!!s.keeper&&!s.course;
   if(goalie.root.visible)animatePlayer(goalie,s.keeper,dt);
-  for(const [id,m] of players)if(id>=17)m.root.visible=m.shadow.visible=false;
+  home.root.visible=home.shadow.visible=!!s.homeKeeper;
+  if(s.homeKeeper)animatePlayer(home,s.homeKeeper,dt);
+  for(const m of players.values())m.root.visible=m.shadow.visible=m.ring.visible=false;
   for(const p of (s.course?s.players:s.players.concat(s.rivals))){if(!players.has(p.id))players.set(p.id,buildPlayer(scene,p.id));const model=players.get(p.id);model.root.visible=model.shadow.visible=true;animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=p.id===s.activeId;}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x,.033,b.z);
   const p=activePlayer(s);
   ballShadow.material.opacity=.32/(1+b.y*.42);
   ballShadow.scale.setScalar(.76+Math.min(.35,b.y*.09));
-  const flight=s.counter||s.status==='shot'||s.status==='out'||s.status==='goal';
+  const flight=s.status==='restart'||s.counter||s.status==='shot'||s.status==='out'||s.status==='goal';
   const zoom=clamp(1.47/camera.aspect,1,1.55);
   const focusX=clamp((flight?b.x:p.x*.57+b.x*.43)*.78,-12,12);
   const focusZ=clamp(flight?b.z:p.z*.45+b.z*.55+p.vz*.17-1.7,-FIELD.length/2+5,FIELD.length/2-5);
@@ -43,9 +45,10 @@ export function createRenderer(canvas){
   target.y+=(.85+Math.min(4,b.y*.46)-target.y)*tracking;
   target.z+=(z-target.z)*tracking;
   if(!motion.matches&&s.goalTimer&&!s.course){
+   const side=s.status==='conceded'?-1:1;
    const t=Math.min(1,(2.1-s.goalTimer)*1.65, s.goalTimer*2.6);
-   desired.lerp(new T.Vector3(8,3.2,-20),t);
-   target.lerp(new T.Vector3(0,1,-28),t);
+   desired.lerp(new T.Vector3(8,3.2,-20*side),t);
+   target.lerp(new T.Vector3(0,1,-28*side),t);
   }
   if(first){followPosition.copy(desired);look.copy(target);first=false;}
   const follow=1-Math.exp(-dt*(flight?10:7));

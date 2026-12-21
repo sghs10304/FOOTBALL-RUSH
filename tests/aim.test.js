@@ -47,7 +47,7 @@ test('four full segments remove pass assist and send the ball high',()=>{
  run(s,22);assert(s.ball.y>2.5);
 });
 test('a measured shot rises and scores while an overhit shot clears the goal',()=>{
- for(const n of [36,full]){
+ for(const n of [30,full]){
   const s=createState({goalkeeper:false});
   run(s,78,{z:-1,sprint:true});run(s,n,{action:'shoot',z:-1});
   let peak=0;

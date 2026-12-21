@@ -1,12 +1,12 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Phase 0–1 / pre-alpha v0.8.0.
+Original low-poly 3D browser football game. Night League v1.0.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
 The frontend is static and can be served from GitHub Pages root. Three.js is loaded at a pinned version from jsDelivr; an internet connection and WebGL 2 are required.
 
 ## Play
-Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: close control. E + Space: quick close control. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: send a teammate forward. S without possession switches player. S during shot charge cancels into a scoop turn; passing automatically switches to the receiver. R resets positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
+Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: close control. E + Space: quick close control. D: charge and release shot. S: short pass; W: through pass; A: lofted pass. Z+S: driven pass. Q+W: lofted through pass. Z+D: curved shot. Q+D: chip shot. Tap Q: send a teammate forward. S without possession switches player. S during shot charge cancels into a scoop turn; passing automatically switches to the receiver. R restarts the match or resets training positions; F fullscreen. Touch controls available on touch devices. Three teammates are provided for offline practice. The ball is integrated independently between periodic foot contacts.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
@@ -16,13 +16,16 @@ Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: 
 - `src/main.js`: lifecycle, fixed-step loop, HUD, test hooks.
 - `tests/`: dependency-free simulation tests; run `npm test`.
 
-## Roadmap
-1. Training ground prototype: ball control, shooting, sprint, camera, score, graphics options.
-2. Team-versus-team multiplayer vertical slice (one human controls their entire team per Chromebook): authoritative game server, input sequencing, reconciliation, snapshots, interpolation, latency tests. Start with 3-a-side.
-3. Rules, passing, opponent/keeper AI, small-sided matches.
-4. Presentation and performance on actual low-end devices.
-5. Player roster, earned progression and deterministic upgrades.
-6. Clubs, seasons, accounts, ranked play.
+## Night League
+Play four outfielders and one goalkeeper per side on a 56 × 34 m pitch. Two 90-second periods use a live-ball clock with automatic breaks. A tied match ends on the next goal. The view stays oriented to attack right. Restarts, attacking last touches, free kicks and penalties follow simplified small-sided rules. No offside, cards or substitutions. Throw-ins, corners and goal kicks restart automatically. Attacking free kicks and penalties are controlled by the player.
+- B switches between match and practice. R starts over. T switches to timed drills and ends the current match.
+- A shot or pass reaches full charge in 0.70 s. Power shots use ticks 28 to 31 of 42.
+- Match report includes both teams, goals, shots, passes, saves, recoveries and time in possession including loose-ball transitions. MVP is the highest rated player. Ratings are game-specific.
+- Core modules match.js and tactics.js handle match state and team decisions separately from the WebGL renderer.
+
+## Next steps
+- Chromebook hardware profiling and match playtests.
+- Player profiles and online team play.
 
 No player assets are taken from existing games. This is an original training-ground prototype, not a full football match. No live server or accounts yet.
 
@@ -34,7 +37,7 @@ No player assets are taken from existing games. This is an original training-gro
 
 ## Aiming (v0.7.0)
 
-The broadcast camera follows play on a 56 × 34 m pitch. Hold D, S, W or A to maintain your current velocity while aiming. Use the arrows to change the kick direction, then release. The continuous bar with faint quarter marks fills in 0.83 s. Release a normal or curved shot in the cyan 66–74% zone for extra power. The last segment is risky. Filling it completely removes assistance and sends the ball high. A cyan ring marks the intended receiver. An empty lane permits a pass into space.
+The broadcast camera follows play on a 56 × 34 m pitch. Hold D, S, W or A to maintain your current velocity while aiming. Use the arrows to change the kick direction, then release. The continuous bar with faint quarter marks fills in 0.70 s. Release a normal or curved shot in the cyan 66–74% zone for extra power. The last segment is risky. Filling it completely removes assistance and sends the ball high. A cyan ring marks the intended receiver. An empty lane permits a pass into space.
 
 ## Night training
 The practice keeper tracks shots, dives and parries. Timed gate runs keep the open goal.
@@ -48,6 +51,6 @@ Edit profiles in src/view/kit.js to vary height (cm), weight (kg), relative arm 
 - The [club profile](https://www.realmadrid.com/en-US/football/first-team/players/kylian-mbappe) supplies 178 cm, 75 kg and shirt 10. The head contour mesh and UV atlas use the supplied references. Limb proportions are visual estimates. Internal simulation IDs remain stable when shirt numbers change.
 
 ## Versus AI (v0.8.0)
-The two red outfield players press, cover and counter towards the left goal. Press B or tap the mode label to toggle between AI and keeper practice. Position resets on mode changes. Time trial excludes opposing players. Your goal is unguarded.
+The two red outfield players press, cover and counter towards the left goal. Press B or tap the mode label to toggle between AI and keeper practice. Position resets on mode changes. Time trial excludes opposing players. This legacy drill has been superseded by the 5v5 match.
 - Defend with Space for a light challenge or shoulder contest, D for a standing tackle, A for a slide, C to jockey, Q for second-player pressure, S to switch, and E to sprint.
 - With the ball, Space is close control, D shoots, A lobs and C pushes. Shift is reserved for skill commands. The team's test rating is three stars. Feint and stepover require two stars and roulette requires three.

@@ -44,5 +44,17 @@ export function kickAudio(){
    note.connect(g).connect(audio.destination);note.start(at);note.stop(at+.6);
   }
  }
- return {enable,play,cheer};
+ function whistle(count){
+  if(!audio)return;
+  for(let i=0;i<count;i++){
+   const t=audio.currentTime+i*.21,end=t+(i===count-1?.31:.123);
+   const note=audio.createOscillator(),gain=audio.createGain();
+   note.frequency.setValueAtTime(1700,t);note.frequency.linearRampToValueAtTime(1930,t+.04);
+   note.frequency.linearRampToValueAtTime(1820,end);
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.034,t+.014);
+   gain.gain.linearRampToValueAtTime(.022,end-.035);gain.gain.linearRampToValueAtTime(0,end);
+   note.connect(gain).connect(audio.destination);note.start(t);note.stop(end);
+  }
+ }
+ return {enable,play,cheer,whistle};
 }

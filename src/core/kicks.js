@@ -1,6 +1,6 @@
 import {BALL, FIELD, clamp} from './config.js';
 
-export const chargeTime=50/60;
+export const chargeTime=42/60;
 export const powerMin=.66,powerMax=.74;
 export const perfect=power=>power>=powerMin-1e-8&&power<=powerMax+1e-8;
 

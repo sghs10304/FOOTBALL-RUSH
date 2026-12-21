@@ -89,9 +89,9 @@ function jersey(mesh,id,teal){
  oval(lime,-69,1367,125,10,11,3);
  oval(white,71,1368,120,19,5,5);
  // Back print follows the curved fabric without a rectangular backing.
- const digits={2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
+ const digits={4:"0110011",2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
  for(const [i,d] of [...String(id)].entries()){
-  const x=(id===10||id===21||id===17)?(i===0?-83:22):id===11?(i===0?-64:4):0;
+  const x=(id>=10&&id!==11)?(i===0?-83:22):id===11?(i===0?-64:4):0;
   for(const [k,[dx,y,w,h]] of [[0,1386,39,9],[30,1343,10,45],[30,1262,10,45],[0,1220,39,9],[-30,1262,10,45],[-30,1343,10,45],[0,1303,39,9]].entries()){
    if(digits[d][k]==='0')continue;
    mesh.print(-(x+dx),y,w,h);
@@ -104,6 +104,10 @@ function joint(parent,x,y){
 }
 // Lengths are ratios of the base rig. Height stays fixed when proportions change.
 export const profiles={
+ 2:{heightCm:191,weightKg:85,armLength:1.08,legLength:1.04,face:10,number:1},
+ 4:{heightCm:187,weightKg:83,armLength:1.03,legLength:1.04,face:7},
+ 22:{heightCm:176,weightKg:72,armLength:1,legLength:1,face:10},
+ 24:{heightCm:186,weightKg:82,armLength:1.02,legLength:1,face:7},
  17:{heightCm:182,weightKg:78,armLength:1,legLength:1,face:7},
  21:{heightCm:179,weightKg:76,armLength:1,legLength:1,face:11},
  1:{heightCm:193,weightKg:88,armLength:1.09,legLength:1.06,face:11},
@@ -114,7 +118,7 @@ export const profiles={
 export function makeKit(body,id,profile=profiles[id]||profiles[7]){
  const {heightCm,weightKg,armLength,legLength,face}=profile;
  const [skin,hair,boot]=looks[face]||looks[7];
- const teal=id===1?0xff6423:id>=17?0xe43252:0x0ab39b;
+ const teal=id===2?0x874bff:id===1?0xff6423:id>=17?0xe43252:0x0ab39b;
  const width=Math.sqrt(weightKg/76*181/heightCm);
  const offset=.91*(legLength-1);
  body.scale.set(width,heightCm/(181+offset*100),width);
@@ -163,7 +167,7 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7]){
   hand.oval(skin,0,-291,0,28,57,43);
   hand.oval(skin,-s*17,-301,36,16,39,18);
   for(let j=0;j<4;j++)hand.oval(skin,-s*5,-335,24-16*j,17,32-j*2,11,8);
-  if(id===1)hand.oval(white,0,-345,0,86,139,74);
+  if(id<=2)hand.oval(white,0,-345,0,86,139,74);
   hand.finish();arms.push({shoulder,elbow});
  }
  return {legs,arms,spine};

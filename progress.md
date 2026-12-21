@@ -73,3 +73,8 @@ v0.5.2 – Kick rendering hotfix
 - Replaced J/K/L with heading-relative Shift gestures. Added AI counterattacks, defense controls, practice toggle and stronger keeper responses.
 - Camera impulse now applies after smoothing without feeding back into the next frame. Anchored the shot overlay once per kick.
 - 67 tests passed. Local Chromium checks covered Shift gestures, winning back possession, pressure, mode switching and AI scoring. At 60 Hz simulation steps, peak camera X displacement per frame over 16 frames after a stationary power shot fell from 1.673 m to 0.103 m. This measures camera motion, not frame time. No physical Chromebook measurements.
+
+## v1.0.0 — Night League
+- Default 5v5 match, 90-second halves, live-ball time, goal celebrations on both ends, golden goal, stoppages, whistle, player ratings and rematches. The existing practice and timed drills are accessible via B and T.
+- Added coverage, open passing lane evaluation, recovery and give-and-go runs, AI shooting and pass decisions, two mirrored keepers and a 42-tick power meter.
+- Verified 83 automated tests, 16 additional varied-input simulated matches and a local Chromium run with keyboard passes, conceded goal, full time report, rematch and practice. Test renderer used Three r180 with SwiftShader. Production CDN and physical Chromebook performance are unverified. No human balance study. Simplified late-challenge fouls and automatic restarts, no offside or bookings.

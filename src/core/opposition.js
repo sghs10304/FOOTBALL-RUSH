@@ -2,13 +2,13 @@ import {move,contact} from './movement.js';
 import {clamp} from './config.js';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function chase(p,x,z,dt,sprint=false,pace=1){
+export function chase(p,x,z,dt,sprint=false,pace=1){
  const dx=x-p.x,dz=z-p.z;
  const k=pace/Math.max(1.2,Math.hypot(dx,dz));
  move(p,dx*k,dz*k,sprint,dt);
 }
 export function defending(s){return !s.course&&s.rivals.length>0&&!!s.counter;}
-function possess(s,p){
+export function possess(s,p){
  const b=s.ball;
  s.counter=s.rivals.includes(p);
  if(s.counter){
@@ -51,7 +51,7 @@ export function cover(s,q,dt){
  if(q.id===s.helper)chase(q,s.ball.x,s.ball.z+.32,dt,true);
  else chase(q,s.ball.x*.52+(q.id===10?-3:3),Math.min(26,s.ball.z+4.2),dt,true);
 }
-function separate(a,b){
+export function separate(a,b){
  const d=distance(a,b);
  if(d>=.59)return;
  const x=d?(a.x-b.x)/d:1,z=d?(a.z-b.z)/d:0;
