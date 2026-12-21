@@ -2,7 +2,7 @@ import {fatigue} from './fitness.js';
 import {challenge} from './rules.js';
 import {stat} from './ratings.js';
 import {move,contact} from './movement.js';
-import {chase,possess,separate} from './opposition.js';
+import {chase,possess,separate,strayPass} from './opposition.js';
 import {feed,touch,restart} from './match.js';
 import {clamp} from './config.js';
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -24,7 +24,7 @@ function support(s,q,team,enemies,dt){
   z=q.run.end;x=q.run.x;
   if(s.tick>=q.run.until||dir*(z-q.z)<.45)q.run=null;
  }
- if(m.pass?.to===q.id&&m.pass.x!=null){
+ if(m.pass?.to===q.id&&m.pass.x!=null&&!strayPass(s)){
   chase(q,m.pass.x,m.pass.z,dt,true);return;
  }
  if((!q.run&&s.tick%9===q.id%9)||!q.space){
@@ -119,7 +119,7 @@ export function tactics(s,p,dt,defender){
  const offense=s.counter?s.rivals:s.players,defense=s.counter?s.players:s.rivals;
  const carrier=offense.find(q=>q.id===b.ownerId);
  if(carrier&&gap(carrier,b)>2.1){b.controlled=false;b.ownerId=null;return;}
- const loose=b.ownerId==null&&!m.pass?closest(offense,b):null;
+ const loose=b.ownerId==null&&(!m.pass||strayPass(s))?closest(offense,b):null;
  for(const q of offense){
   if(q===p)continue;
   if(q===carrier&&q.away)attack(s,q,dt);
