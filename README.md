@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.4.0.
+Original low-poly 3D browser football game. Night League v1.5.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -58,11 +58,15 @@ The two red outfield players press, cover and counter towards the left goal. Pre
 ## Online friendlies
 Use 방 만들기 to host, then share the invitation link or 8-character code. Each browser controls one team attacking to the right. Exiting ends the room. Sessions are ephemeral, with a 25-second grace period for a dropped connection in the same tab. No account or permanent match storage is used.
 
-The Pages frontend connects directly on room creation or join. The /health endpoint reports server availability. Deploy server/worker.js with the included wrangler.jsonc (SQLite Durable Object binding ROOMS). Set the permitted Pages origin in the worker and the corresponding WSS endpoint in src/online.js together. The server accepts only input commands and sends views at 20 Hz. Local AI, practice and the model viewer work without a room server.
+The Pages frontend connects directly on room creation or join. The /health endpoint reports server availability. Deploy server/worker.js with the included wrangler.jsonc (SQLite Durable Object binding ROOMS). Set the permitted Pages origin in the worker and the corresponding WSS endpoint in src/online.js together. The server accepts only input commands and sends views at 30 Hz. Local AI, practice and the model viewer work without a room server.
 
 ## Night League 1.4
 - Public rooms appear in the online directory for up to five minutes while waiting. Uncheck 공개방으로 만들기 to use an unlisted invite. A listed room is removed when paired or disconnected.
-- The room still advances at 60 Hz and sends at 20 Hz. The presentation clock buffers jitter, with bounded extrapolation. At sustained low frame rates medium mode reduces render resolution in online play. The studio retains high-detail meshes.
+- The room still advances at 60 Hz and sends at 30 Hz. The presentation clock buffers jitter, with bounded extrapolation. At sustained low frame rates medium mode reduces render resolution in online play. The studio retains high-detail meshes.
 - The supplied Ronaldo front, profile and rear views drive a separate head mesh and texture. Shirt 7 plays on the left for RUSH. Use 선수 3D to switch models.
 - Slide, standing tackle and shoulder challenges share recovery across switches (2.4, 0.95 and 0.65 seconds respectively). Aerial passes guide the runner toward the bounce while retaining first-touch direction.
 - Publish version.json with a higher semantic version and short Korean notes together with each client release. The notice checks on startup, on returning to the tab and every three minutes. Active games and waiting rooms defer the prompt. Later dismisses it for this page session.
+
+### 1.5.0
+스쿼드 관리에서 위치와 선수를 고른 뒤 저장하면 AI전과 온라인전에 적용됩니다. 등번호는 포지션 슬롯 기준입니다. 골키퍼는 고정됩니다.
+코너킥은 방향키로 목표 지점을 이동하고 A 또는 D로 세기를 정합니다. Z를 누른 채 차면 회전이 반대가 됩니다. S는 숏 코너입니다. 크로스가 내려올 때 D로 헤딩합니다. ↑↓로 골대 양쪽을 노릴 수 있습니다.

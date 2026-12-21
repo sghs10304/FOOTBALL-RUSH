@@ -34,5 +34,5 @@ export function createControls(){
   const tap=(key,name)=>taps.has(key)||taps.has(name);
   const input={x,z,aim,skill:command?.skill||pending,skillSide:command?.side,gesture,
    toggleAI:tap('KeyB','toggle'),press:q||has('run'),jockey:has('KeyC','push'),
-   tackle:tap('KeyD','shoot'),slide:tap('KeyA','slide'),duel:has('Space','duel')||tap('Space','duel'),shield:has("KeyH","shield"),stickyAim:true,course,push:pushTap||has('KeyC','push'),close:has('Space'),sprint:has('KeyE','sprint'),action,modifier:modifierFor(action,has('KeyZ','curve'),q),passDown:has('KeyS','pass'),passTap,run:(runOnRelease||touchRun)&&!action,reset};taps.clear();pending=null;passTap=false;touchRun=false;pushTap=false;course=false;if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
+   tackle:tap('KeyD','shoot'),slide:tap('KeyA','slide'),duel:has('Space','duel')||tap('Space','duel'),shield:has("KeyH","shield"),stickyAim:true,course,push:pushTap||has('KeyC','push'),close:has('Space'),sprint:has('KeyE','sprint'),action,curve:has("KeyZ","curve"),modifier:modifierFor(action,has('KeyZ','curve'),q),passDown:has('KeyS','pass'),passTap,run:(runOnRelease||touchRun)&&!action,reset};taps.clear();pending=null;passTap=false;touchRun=false;pushTap=false;course=false;if(reset){aim=Math.PI;reset=false;}return input;},reset(){reset=true;},clear};
 }

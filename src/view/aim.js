@@ -16,7 +16,11 @@ export function buildAim(scene,canvas){
  pointer.add(stem,tip);scene.add(pointer);
  const target=new T.Mesh(new T.RingGeometry(.64,.725,36),ink);
  target.rotation.x=-Math.PI/2;scene.add(target);
+ const trail=new T.Group();scene.add(trail);
+ const dot=new T.SphereGeometry(.088,6,4);
+ for(let i=0;i<18;i++)trail.add(new T.Mesh(dot,ink));
  return (s,p,camera)=>{
+  trail.visible=false;
   const fx=document.getElementById('impact'),event=s.kickEvent;
   const age=event?s.tick-event.tick:100;
   fx.hidden=!event||event.pass||age>13;
@@ -42,6 +46,21 @@ export function buildAim(scene,canvas){
    target.visible=true;
    target.position.set(receiver.x,.06,receiver.z);
   }
+  if(placing&&restart.target){
+   target.visible=true;target.position.set(plan.x,.059,plan.z);
+   if(plan.loft){
+    trail.visible=true;
+    let {x,y,z}=s.ball,v=plan.speed,h=plan.loft,a=plan.aim,spin=plan.spin;
+    const dt=plan.t/trail.children.length;
+    for(const dot of trail.children){
+     a-=spin*.42*dt;spin*=Math.exp(-dt);
+     v*=Math.exp(-.12*dt);
+     x+=Math.sin(a)*v*dt;z+=Math.cos(a)*v*dt;
+     y+=h*dt-4.905*dt*dt;h-=9.81*dt;
+     dot.position.set(x,y,z);
+    }
+   }
+  }
   const length=1.45+1.55*power;
   pointer.position.set(s.ball.x,.067,s.ball.z);
   pointer.rotation.y=plan.aim;
@@ -57,7 +76,7 @@ export function buildAim(scene,canvas){
   meter.classList.toggle('hot',power>.75);
   meter.classList.toggle('over',power>=1&&!placing);
   fill.style.transform='scaleX('+power+')';
-  const name=placing?(p.throwIn?'스로인':s.action==='cross'?'긴 골킥':'골킥'):({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
+  const name=placing?(restart.target?(s.action==='pass'?'숏 코너':'코너킥'):p.throwIn?'스로인':s.action==='cross'?'긴 골킥':'골킥'):({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
   if(label)label.textContent=power>=1&&!placing?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+(receiver.id===7?10:receiver.id===10?7:receiver.id):'');
  };

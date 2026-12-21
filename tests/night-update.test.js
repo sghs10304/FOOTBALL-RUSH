@@ -18,7 +18,7 @@ test('release notice compares full versions, no downgrades',()=>{
 for(const kind of ['cross','throw'])for(const frames of [6,16,24,34]){
  test(kind+' receiver cushions ball while steering at '+frames+' ticks',()=>{
   const s=createState({match:kind==='throw'});
-  if(s.match){restart(s,kind,false,17,1);for(let k=0;k<24;k++)step(s);}
+  if(s.match){restart(s,kind,false,17,1);for(let k=0;k<90;k++)step(s);}
   for(let i=0;i<frames;i++)step(s,{action:s.match?'pass':'cross',x:s.match?-1:0});
   step(s);for(let k=0;k<20&&s.match?.restart;k++)step(s);
   const id=s.activeId;

@@ -1,3 +1,4 @@
+import {loadSquad} from './squad.js';
 import {timeline} from './smoothing.js';
 import {unpackFrame} from './core/wire.js';
 import {reverseField} from './core/duel.js';
@@ -30,8 +31,8 @@ export function setupOnline(start,home,clear){
  function connect(create,resume=false){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
-  timeout=setTimeout(()=>sock.close(),resume?5500:18000);
-  sock.onopen=()=>send({type:'join',token,create,resume,public:create&&$('public-room').checked});
+  timeout=setTimeout(()=>sock.close(),resume?8000:28000);
+  sock.onopen=()=>send({type:'join',squad:loadSquad(),token,create,resume,public:create&&$('public-room').checked});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);
@@ -90,7 +91,7 @@ export function setupOnline(start,home,clear){
   const ul=$('room-list');
   if(!ul.children.length)ul.textContent='방을 찾는 중…';
   try{
-   const res=await fetch(endpoint.replace('wss:', 'https:').replace('/room/','/rooms'),{signal:control.signal,cache:'no-store'});
+   const res=await fetch(endpoint.replace('wss:', 'https:').replace('/room/','/rooms')+'?t='+Date.now(),{signal:control.signal,cache:'no-store'});
    if(!res.ok)throw Error();
    const rows=await res.json();
    if(control!==request||ws)return;

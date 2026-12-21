@@ -19,8 +19,8 @@ test('home exposes the four playable tiles and disables all upcoming modes',()=>
  for(const id of ['start-btn','friendly','free','trial'])assert.equal(html.split('id="'+id+'"').length,2);
  const soon=html.split('<div class="soon"')[1].split('</div>')[0];
  const buttons=[...soon.matchAll(/<button([^>]*)>(.*?)<\/button>/g)];
- assert.equal(buttons.length,4);
- for(const [,attrs,label] of buttons){
+ assert.equal(buttons.length,4);assert.match(buttons[0][1],/squad-btn/);
+ for(const [,attrs,label] of buttons.slice(1)){
   assert.match(attrs,/\bdisabled\b/);assert.match(label,/준비 중/);
  }
  assert.match(readFileSync('art/captain.svg','utf8'),/<svg/);

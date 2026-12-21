@@ -55,8 +55,8 @@ for(const away of [false,true]){
    Object.assign(s.ball,{x:kind==='throw'?17.3:8,z:kind==='throw'?2:sign*28.3});
    boundary(s,kind==='throw'?16:8,kind==='throw'?2:27.8*sign);
    assert.equal(s.match.restart.kind,kind);assert.equal(s.match.restart.away,away);
-   run(s,62);
-   if(!away&&kind!=='corner'){
+   run(s,110);
+   if(!away){
     assert.equal(s.match.phase,'restart');
     run(s,21,{action:'pass',z:-1});run(s,14);
    }
@@ -69,8 +69,8 @@ test('regulation tie, golden goal, completed report and frozen final score',()=>
  const s=play();
  for(const period of [1,2]){
   s.match.remaining=STEP;run(s,2);assert.equal(s.match.phase,'break');
-  run(s,160);assert.equal(s.match.period,period+1);
-  assert.equal(s.match.restart.away,period===1);run(s,65);
+  run(s,245);assert.equal(s.match.period,period+1);
+  assert.equal(s.match.restart.away,period===1);run(s,125);
  }
  goal(s,true);run(s,135);assert.equal(s.match.phase,'finished');
  assert.equal(s.match.ratings.length,10);assert.equal(s.match.ratings[0].id,17);

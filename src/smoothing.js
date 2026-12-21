@@ -23,7 +23,7 @@ export function timeline(){
   function blend(p,q){
    if(!p||p.id!==q.id||Math.abs(q.x-p.x)+Math.abs(q.z-p.z)>5)return q;
    const out={...q};
-   for(const k of ['x','z','y'])if(q[k]!=null)
+   for(const k of ['x','z','y','jump'])if(q[k]!=null)
     out[k]=p[k]+(q[k]-p[k])*t+(q['v'+k]||0)*coast;
    if(q.yaw!=null){
     const angle=q.yaw-p.yaw;

@@ -254,3 +254,27 @@
 #studio .bio span{line-height:1.2}
 #studio #swap-model{top:calc(7% + clamp(112px,10vw,160px))}
 @media(max-width:720px){#studio #swap-model{top:calc(3% + 78px)}.official .stats{display:none}}
+#squad-btn{background:linear-gradient(120deg,#244663,#12565c);color:#fff;flex-direction:row;align-items:center;justify-content:start;gap:1vw;padding:1.5vw;font-weight:850;font-size:clamp(13px,1.5vw,24px)}
+#squad-btn small,#squad small{color:#91ffdc}
+#squad-btn i{display:none}
+#squad-btn:hover,#squad-btn:focus-visible{box-shadow:inset 0 0 0 2px #91ffdc}
+#squad{background:linear-gradient(115deg,#10142b,#222c55);color:white;border:0;border-top:4px solid #91ffdc;width:min(780px,96vw);max-height:95dvh;padding:clamp(14px,3vw,32px);border-radius:6px}
+#squad::backdrop{background:#03091ec9}
+#squad h2{margin:4px 0 18px;font-size:28px;font-style:italic}
+.squad-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#squad button{font:inherit;font-weight:800;background:#303c66;color:#fff;padding:10px;border:0;border-radius:4px;cursor:pointer}
+#squad button:hover,#squad button:focus-visible{outline:2px solid white}
+#squad [aria-pressed=true],#squad .save{background:#91ffdc;color:#0c192b}
+#squad [aria-pressed=true] small{color:inherit}
+.formation{display:grid;grid-template-columns:1fr 1fr;gap:8px;place-items:center;background:radial-gradient(circle,transparent 19%,#ffffff29 19% 19.6%,transparent 20%),linear-gradient(transparent 49.8%,#ffffff29 50%,transparent 50.4%),repeating-linear-gradient(#12524e 0 12.5%,#144b4a 12.5% 25%);border:1px solid #67c5ae;padding:12px}
+.formation>:is(:first-child,:nth-child(4),span){grid-column:1/-1}
+.formation button{width:100%;max-width:144px}
+.formation small,.bench small{display:block;font-size:11px}
+.formation span,#squad footer span{font-size:12px;color:#d4dded}
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+#squad .bench button{text-align:left;font-size:14px}
+.bench em{font-style:normal;float:right;font-size:11px;opacity:.8}
+#squad footer{display:flex;align-items:center;gap:10px;margin-top:18px}
+#squad footer span{margin-right:auto}
+@media(max-width:660px){.squad-grid{grid-template-columns:1fr}.formation{grid-template-columns:repeat(4,1fr);padding:6px}.formation>:is(:first-child,:nth-child(4)){grid-column:auto}#squad button{font-size:12px;padding:6px}#squad footer span{max-width:43%}}
+@media(prefers-reduced-motion:no-preference){#report:not([hidden]) .sheet{animation-delay:1.42s;animation-fill-mode:backwards}}

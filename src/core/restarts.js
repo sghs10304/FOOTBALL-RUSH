@@ -6,7 +6,7 @@ import {chargeTime} from './kicks.js';
 export function prepare(s,input,dt){
  const r=s.match.restart,b=s.ball,throwing=r.kind==='throw';
  const team=r.away?s.rivals:s.players;
- const p=throwing?team.find(q=>q.id===r.taker):r.away?s.keeper:s.homeKeeper;
+ const p=throwing||r.target?team.find(q=>q.id===r.taker):r.away?s.keeper:s.homeKeeper;
  const side=r.away?-1:1;
  const manual=r.manual;
  r.wait-=dt;
@@ -20,7 +20,12 @@ export function prepare(s,input,dt){
   }
   if(!r.armed&&!input.action)r.armed=true;
   if(!r.release){
-   if(input.x||input.z){
+   if(r.target){
+    r.target.x=clamp(r.target.x+side*(input.x||0)*dt*7,-10,10);
+    r.target.z=-side*clamp(-side*r.target.z-(input.z||0)*dt*6,15,26);
+    r.bend=(input.curve?-1:1)*Math.sign(r.x)*side;
+    s.kickAim=Math.atan2(r.target.x-r.x,r.target.z-r.z);
+   }else if(input.x||input.z){
     const dx=side*(input.x||0),dz=side*(input.z||0);
     const inward=-Math.sign(r.x);
     s.kickAim=throwing?Math.atan2(inward*Math.max(.31,inward*dx),dz):Math.atan2(dx,-side*Math.max(.38,-side*dz));
@@ -48,6 +53,20 @@ export function prepare(s,input,dt){
 
 export function distribution(s){
  const r=s.match.restart,throwing=r.kind==='throw',low=s.action==='pass';
+ if(r.target){
+  const team=(r.away?s.rivals:s.players).filter(p=>p.id!==r.taker);
+  const target=low?team.find(p=>p.role==='DF'):r.target;
+  const {x,z}=target,dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz);
+  const gap=p=>Math.hypot(p.x-x,p.z-z);
+  const q=team.sort((a,b)=>gap(a)-gap(b))[0];
+  const t=clamp(d/16+.32-.48*s.charge,.83,1.58);
+  const spin=low?0:(r.bend||0)*.94;
+  // Compensate for angular velocity decaying exponentially during the flight.
+  const aim=Math.atan2(dx,dz)+spin*.42*(1+Math.expm1(-t)/t);
+  const speed=low?d*BALL.rollingDrag+5+5*s.charge:d*BALL.drag/-Math.expm1(-BALL.drag*t);
+  const loft=low?0:BALL.gravity*(t+1/60)/2+(1.94-BALL.radius)/t;
+  return {aim,speed,loft,spin,receiver:q.id,x,z,t};
+ }
  const reach=throwing?5+14*s.charge:low?7+19*s.charge:16+24*s.charge;
  const fx=Math.sin(s.kickAim),fz=Math.cos(s.kickAim);
  const b=s.ball;

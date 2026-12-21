@@ -29,12 +29,13 @@ export function surface(u,y){
  if(Math.abs(cos)<.56)x+=Math.sign(x)*17*bell((z-1312)/31,(y-257)/40);
  return {x,z,cos};
 }
-export function addHead(T,chest,atlas,cr=false,detail=true){
+export function addHead(T,chest,atlas,cr=false,detail=true,name){
  const pos=[],uv=[],indices=[],n=detail?80:24,rows=detail?68:22;
  for(let i=0;i<=rows;i++)for(let j=0;j<=n;j++){
   if(cr){
    const y=12+317*i/rows,{x,z}=shape(j/n,y);
-   pos.push(x*.00075,1.81-(y-12)*.00078,(953-z)*.00075);
+   const width=({haaland:1.09,salah:1.02,vini:1.05,jude:.98})[name]||1;
+   pos.push(x*width*.00075,1.81-(y-12)*.00078,(953-z)*.00075);
   }else{
    const y=8+427*i/rows,{x,z}=surface(j/n,y);
    pos.push(x*.00055,1.81-(y-8)*.00058,(1272-z)*.00055);

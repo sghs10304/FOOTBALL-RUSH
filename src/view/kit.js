@@ -1,10 +1,16 @@
+import haaland from './star1.js';
+import salah from './star2.js';
+import vini from './star3.js';
+import jude from './star4.js';
+import {roster} from '../core/roster.js';
+const faces={haaland,salah,vini,jude};
 import {addHead} from './head.js';
 import crAtlas from './cr7.js';
 import atlas from './portrait.js';
 import * as T from 'three';
 
 // Cross sections in millimetres, bottom to top. One indexed mesh per rigid bone.
-const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});
+const material=new T.MeshLambertMaterial({vertexColors:true});
 function builder(parent,detail){
  const pos=[],rgb=[],indices=[];
  function loft(color,rows,x=0,n=16){
@@ -52,6 +58,8 @@ function builder(parent,detail){
 }
 const ink=0x102637,lime=0xcaff61,white=0xf5fff7;
 const looks={
+ haaland:[0xd19a7d,0xb29466,0xbdf65c],salah:[0xa76642,0x201719,0xeaeaff],
+ vini:[0x653927,0x16141a,0xcaff38],jude:[0x955d42,0x231c19,0xffffff],
  ronaldo:[0xc58665,0x211b19,0xffffff],
  mbappe:[0xa86f53,0x211b19,0xf9ffff],
  7:[0xad6749,0x291d20,0xff6845],
@@ -95,7 +103,7 @@ function jersey(mesh,id,teal){
  oval(lime,-69,1367,125,10,11,3);
  oval(white,71,1368,120,19,5,5);
  // Back print follows the curved fabric without a rectangular backing.
- const digits={4:"0110011",2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
+ const digits={5:'1011011',9:'1111011',4:"0110011",2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
  for(const [i,d] of [...String(id)].entries()){
   const x=(id>=10&&id!==11)?(i===0?-83:22):id===11?(i===0?-64:4):0;
   for(const [k,[dx,y,w,h]] of [[0,1386,39,9],[30,1343,10,45],[30,1262,10,45],[0,1220,39,9],[-30,1262,10,45],[-30,1343,10,45],[0,1303,39,9]].entries()){
@@ -110,6 +118,9 @@ function joint(parent,x,y){
 }
 // Lengths are ratios of the base rig. Height stays fixed when proportions change.
 export const profiles={
+ ...Object.fromEntries(['haaland','salah','vini','jude'].map((face,i)=>[31+i,{
+  heightCm:roster[31+i][3],weightKg:[94,72,73,79][i],armLength:[1.09,1,1.01,1.06][i],
+  legLength:[1.08,1,1.03,1.06][i],face,number:[9,11,7,5][i]}])),
  2:{heightCm:191,weightKg:85,armLength:1.08,legLength:1.04,face:10,number:1},
  4:{heightCm:187,weightKg:83,armLength:1.03,legLength:1.04,face:7},
  22:{heightCm:176,weightKg:72,armLength:1,legLength:1,face:10},
@@ -134,9 +145,22 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
  pelvis.finish();body.children.at(-1).position.y=offset;
  const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
  const torso=sculpt(chest);
- if(face==='mbappe'||face==='ronaldo'){
+ if(faces[face]||face==='mbappe'||face==='ronaldo'){
   torso.loft(skin,[[1460,89,78,-7],[1510,74,72,-12],[1540,59,62,-10],[1600,56,63,-9],[1655,61,73,-14]]);
-  addHead(T,chest,face==='ronaldo'?crAtlas:atlas,face==='ronaldo',detail);
+    addHead(T,chest,faces[face]||(face==='ronaldo'?crAtlas:atlas),face!=='mbappe',detail,face);
+  if(face==='haaland')torso.oval(hair,0,1720,-119,34,33,36);
+  if(['jude','salah','vini'].includes(face)){
+   const count=detail?285:14;
+   const volume=face==='salah'?1.19:face==='vini'?1:.88;
+   for(let i=0;i<count;i++){
+    const a=i*2.4,r=Math.sqrt((i+.5)/count);
+    const noise=Math.sin(i*79.31);
+    const size=detail?(10+noise*3)*volume:17;
+    const color=hair+(noise>.45?0x070707:noise<-.45?-0x060606:0);
+    const top=1790+volume*28-(face==='salah'?60:43)*r*r;
+    torso.oval(color,80*volume*r*Math.cos(a),top+noise*6,91*volume*r*Math.sin(a)-16,size,size+(face==='vini'?9:1),size,6);
+   }
+  }
  }else portrait(torso,face,skin,hair);
  jersey(torso,profile.number??id,teal);
  const legs=[],arms=[];

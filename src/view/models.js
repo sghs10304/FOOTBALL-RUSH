@@ -1,12 +1,12 @@
 import {poseRunner} from './gait.js';
-import {makeKit} from './kit.js';
+import {profiles,makeKit} from './kit.js';
 import * as T from 'three';
 const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78,flatShading:true});
 function part(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 function pivot(parent,x,y,z){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
-export function buildPlayer(scene,number=7,detail=false){
+export function buildPlayer(scene,number=7,detail=false,identity){
  const root=new T.Group();scene.add(root);const body=pivot(root,0,0,0);
- const {legs,arms,spine}=makeKit(body,number,undefined,detail);
+ const {legs,arms,spine}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail);
  const shadow=new T.Mesh(new T.CircleGeometry(.48,24),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.26,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.032;scene.add(shadow);
  const ring=new T.Mesh(new T.RingGeometry(.50,.55,28),new T.MeshBasicMaterial({color:0xc5fa76,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.036;scene.add(ring);
  return {root,body,legs,arms,spine,shadow,ring,phase:0};
@@ -15,6 +15,12 @@ export function animatePlayer(model,p,dt,charge=0){
  model.root.position.set(p.x,0,p.z);
  model.root.rotation.y=p.yaw;
  poseRunner(model,p,dt);
+ if(p.jump){
+  model.body.position.y+=p.jump;
+  model.spine.rotation.x+=p.jump*.63;
+  model.arms.forEach(({shoulder},i)=>shoulder.rotation.z+=(i?1:-1)*p.jump*1.45);
+  model.legs.forEach(({knee})=>knee.rotation.x+=p.jump*.9);
+ }
  if(charge>0&&!p.throwIn){
   const wind=Math.min(1,charge*3);
   model.spine.rotation.y-=wind*.28;

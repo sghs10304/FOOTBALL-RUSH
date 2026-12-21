@@ -1,3 +1,4 @@
+import {advanceFlight,intercept,prepareHeaders,header} from './aerial.js';
 import {distribution} from './restarts.js';
 import {reverseField,humanDefense} from './duel.js';
 import {initMatch,trackPass,touch,clock,boundary,afterGoal} from './match.js';
@@ -15,7 +16,7 @@ export function activePlayer(s){if(s.match?.restart?.kind==="goalKick"&&!s.count
 export function createState({goalkeeper=true,opposition=false,match=false}={}){const s={
  rivals:opposition?[{id:17,x:-3,z:-4},{id:21,x:4,z:-11}].map(q=>({...makePlayer(q),yaw:0})):[],
  counter:false,awayScore:0,challengeUntil:0,helper:null,keeper:goalkeeper?keeper():null,saves:0,cancelHeld:false,passHeld:false,tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,kickAim:Math.PI,kickEvent:null,missTimer:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};if(match)initMatch(s,makePlayer);return s;}
-export function resetPositions(s){const f=createState({goalkeeper:!!s.keeper,opposition:!!s.rivals.length});if(s.course)s.course=newRun();for(const k of ['rivals','counter','challengeUntil','helper','keeper','cancelHeld','passHeld','players','activeId','ball','kickAim','kickEvent','missTimer','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
+export function resetPositions(s){const f=createState({goalkeeper:!!s.keeper,opposition:!!s.rivals.length});f.players.forEach((p,i)=>p.identity=s.players[i]?.identity);if(s.course)s.course=newRun();for(const k of ['rivals','counter','challengeUntil','helper','keeper','cancelHeld','passHeld','players','activeId','ball','kickAim','kickEvent','missTimer','charge','action','modifier','goalTimer','status','controlLock','passTarget','meet','lastSwitch'])s[k]=f[k];}
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 export function aimedKick(s,p=activePlayer(s)){
@@ -61,9 +62,7 @@ function touchBall(s,p,input){const b=s.ball;
  touch(s,p);b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
 function simulateBall(s,dt){const b=s.ball,wasZ=b.z,oldX=b.x,ground=b.y<=BALL.radius+.001&&b.vy<=0;
- const drag=Math.exp(-(ground?(b.controlled?b.touchDrag:BALL.rollingDrag):BALL.drag)*dt);
- if(Math.abs(b.spin)>.01){const angle=b.spin*dt*.42,c=Math.cos(angle),sn=Math.sin(angle),vx=b.vx;b.vx=vx*c-b.vz*sn;b.vz=vx*sn+b.vz*c;b.spin*=Math.exp(-dt*1.0);}
- b.vx*=drag;b.vz*=drag;if(!ground)b.vy-=BALL.gravity*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
+ advanceFlight(b,dt,ground);
  if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
  if(s.match){boundary(s,oldX,wasZ);return;}
  const line=FIELD.length/2,goal=Math.abs(b.x)<FIELD.goalWidth/2-BALL.radius&&b.y<FIELD.goalHeight-BALL.radius;
@@ -132,6 +131,9 @@ export function step(s,input={},dt=STEP,guest={}){
   return;
  }
  s.controlLock=Math.max(0,s.controlLock-dt);
+ if(prepareHeaders(s,input,guest)){
+  input={...input,tackle:false};guest={...guest,tackle:false};
+ }
  const flip=s.duel&&s.counter;
  if(flip){reverseField(s);[input,guest]=[guest,input];}
  const defense=defending(s);
@@ -170,9 +172,8 @@ export function step(s,input={},dt=STEP,guest={}){
  const arriving=s.meet&&dist(s.ball,p)<Math.max(2.1,Math.hypot(s.ball.vx,s.ball.vz)*.19);
  if(s.meet?.air&&s.passTarget===p.id){
    // Stay on the landing line. Keep the original input for the first touch.
-   const b=s.ball,flight=(b.vy+Math.sqrt(b.vy*b.vy+2*BALL.gravity*Math.max(0,b.y-BALL.radius)))/BALL.gravity;
-   const t=-Math.expm1(-BALL.drag*Math.min(2.1,flight))/BALL.drag;
-   const dx=b.x+b.vx*t-p.x,dz=b.z+b.vz*t-p.z;
+   const point=intercept(s.ball,p.headUntil>=s.tick?2.08:BALL.radius);
+   const flight=point.time,dx=point.x-p.x,dz=point.z-p.z;
    const scale=Math.max(1.22,Math.hypot(dx,dz));
    mx=dx/scale;mz=dz/scale;
    if(flight<.15){mx+=.12*(input.x||0);mz+=.12*(input.z||0);}
@@ -251,6 +252,7 @@ export function step(s,input={},dt=STEP,guest={}){
   if(s.kickEvent?.tick===s.tick)s.match.shotAt=s.tick;
  }else if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
  if(s.match?.phase==='restart')return;
+ header(s);
  defend(s,dt);
  const oldZ=b.z;
  simulateBall(s,dt);

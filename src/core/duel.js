@@ -17,7 +17,7 @@ export function reverseField(s){
  for(const q of [...s.players,...s.rivals,s.keeper,s.homeKeeper]){
   rotate(q);rotate(q.space);rotate(q.run);rotate(q.trick);q.away=!q.away;
  }
- rotate(s.ball);rotate(s.kickEvent);rotate(s.meet);rotate(m.pass);rotate(m.restart);
+ rotate(s.ball);rotate(s.kickEvent);rotate(s.meet);rotate(m.pass);rotate(m.restart);rotate(m.restart?.target);
  if(m.restart)m.restart.away=!m.restart.away;
  for(const stat of Object.values(m.stats))stat.away=!stat.away;
  for(const goal of m.goalLog)goal.away=!goal.away;

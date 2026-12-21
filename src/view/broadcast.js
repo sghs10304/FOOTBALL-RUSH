@@ -24,8 +24,8 @@ export function broadcast(s){
  write('cue-score',reset?(m.restart.away?'상대 팀':'우리 팀')+'　/　'+(m.period===3?'골든골':m.period+'H'):
   $('team-a').textContent+'　'+s.score+' – '+s.awayScore+'　'+$('team-b').textContent);
  animation=curtain.animate([
-  {opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)',offset:.46},
+  {opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)',offset:.61},
   {opacity:0,transform:'translateX(-12%)'}
- ],{duration:reset?(m.restart.manual?310:620):1280,easing:'ease-in-out'});
+ ],{duration:reset?(m.restart.manual?1150:1480):2300,easing:'ease-in-out'});
 }
 export function resetBroadcast(){previous=null;animation?.cancel();}

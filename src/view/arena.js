@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {FIELD} from '../core/config.js';
-const material=(color)=>new T.MeshStandardMaterial({color,roughness:.85});
+const material=(color)=>new T.MeshLambertMaterial({color});
 const basic=(color)=>new T.MeshBasicMaterial({color});
 const boxGeo=new T.BoxGeometry(1,1,1);
 function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}

@@ -1,3 +1,4 @@
+import {roster} from '../core/roster.js';
 import * as T from 'three';
 import {buildPlayer} from './models.js';
 
@@ -9,24 +10,23 @@ export function studio(renderer,canvas){
  const rim=new T.DirectionalLight(0x6cf5ff,3);
  rim.position.set(1,2,-4);
  scene.add(new T.HemisphereLight(0xffffff,0x8592a2,1.8),key,rim);
- const models=[buildPlayer(scene,7,true),buildPlayer(scene,10,true)];
- let model=models[0];
- for(const model of models){
- model.root.visible=model===models[0];
- model.shadow.visible=false;
- model.ring.visible=false;
- model.legs.forEach(({hip},i)=>hip.rotation.z=(i?1:-1)*.085);
+ const ids=[7,10,31,32,33,34],models=[];
+ let i=0,angle=0,head=true,drag=null;
+ function select(id){
+  const m=models[id]??=buildPlayer(scene,id,true);
+  m.root.visible=true;m.shadow.visible=m.ring.visible=false;
+  m.legs.forEach(({hip},j)=>hip.rotation.z=(j?1:-1)*.085);
+  return m;
  }
- let angle=0,head=true,drag=null;
+ let model=select(ids[i]);
  const panel=document.getElementById('studio');
  panel.querySelector('#swap-model').onclick=e=>{
-  model.root.visible=false;
-  const cr=model===models[0];
-  model=models[+cr];model.root.visible=true;
-  panel.querySelector('.bio small').textContent=cr?'07　/　FW　·　PORTUGAL':'10　/　FW　·　FRANCE';
-  panel.querySelector('.bio strong').textContent=cr?'C. RONALDO':'K. MBAPPÉ';
-  panel.querySelector('.bio span').textContent=cr?'187 cm　·　83 kg':'178 cm　·　75 kg';
-  e.currentTarget.textContent=cr?'음바페 보기 →':'호날두 보기 →';
+  model.root.visible=false;i=(i+1)%ids.length;model=select(ids[i]);
+  const [name,short,role,cm]=roster[ids[i]];
+  panel.querySelector('.bio small').textContent=role+'　/　'+name;
+  panel.querySelector('.bio strong').textContent=short;
+  panel.querySelector('.bio span').textContent=cm+' cm';
+  e.currentTarget.textContent=roster[ids[(i+1)%ids.length]][0]+' 보기 →';
  };
  panel.onpointerdown=e=>{
   if(e.target.closest('button'))return;
@@ -44,7 +44,7 @@ export function studio(renderer,canvas){
  return ()=>{
   camera.aspect=canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
-  camera.position.set(0,head?(model===models[1]?1.732:1.651):.87,(head?.84:4.98)*Math.max(1,.76/camera.aspect));
+  camera.position.set(0,head?roster[ids[i]][3]*.00927:.94,(head?.84:4.98)*Math.max(1,.76/camera.aspect));
   model.root.rotation.y=angle;
   renderer.render(scene,camera);
  };
