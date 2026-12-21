@@ -6,7 +6,7 @@ const origin='https://sghs10304.github.io';
 export default {
  async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.6.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'1.7.0'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
   if(req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});
   if(url.pathname==='/rooms'&&req.method==='GET'){
    return directory(env).fetch('https://internal/list');

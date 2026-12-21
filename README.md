@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.6.0.
+Original low-poly 3D browser football game. Night League v1.7.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).

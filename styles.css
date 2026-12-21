@@ -278,3 +278,31 @@
 #squad footer span{margin-right:auto}
 @media(max-width:660px){.squad-grid{grid-template-columns:1fr}.formation{grid-template-columns:repeat(4,1fr);padding:6px}.formation>:is(:first-child,:nth-child(4)){grid-column:auto}#squad button{font-size:12px;padding:6px}#squad footer span{max-width:43%}}
 @media(prefers-reduced-motion:no-preference){#report:not([hidden]) .sheet{animation-delay:1.42s;animation-fill-mode:backwards}}
+
+/* v1.7 match HUD: broadcast-style board, radar, name tags */
+#radar{position:absolute;left:50%;bottom:14px;width:168px;height:102px;transform:translateX(-50%);background:#0b1024b8;border-radius:6px;padding:0;pointer-events:none;z-index:1}
+#radar[hidden],.nametag[hidden]{display:none}
+.nametag{position:absolute;left:0;top:0;padding:2px 8px;background:#10152dd9;border-bottom:3px solid #78f5d4;border-radius:2px;color:#fff;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:1}
+.nametag.city{border-color:#ff6478}
+#pitch.official .power-panel{display:none}
+#pitch.official .message{bottom:126px;background:#0b1024b8;font-size:11px;padding:4px 12px;border-radius:3px}
+#pitch.official #broadcast:not([hidden]){transform:none;border-radius:4px;overflow:hidden;height:40px;line-height:40px;background:#0b1024;border-bottom:2px solid #ffffff2e}
+#pitch.official #broadcast span{background:#10152d;min-width:74px;text-align:center}
+#pitch.official #watch{background:#0b1024;color:#dfffa6;min-width:74px;text-align:center}
+#pitch.official #goals{background:#fff;color:#0b1024}
+.official .player-card{background:linear-gradient(90deg,#0b1024f2,#10152dc0);border-radius:4px}
+.official .number{font-size:34px}
+.official .player-details{min-width:130px}
+.official .stamina-bar{height:5px;border-radius:0}
+#pitch:has(#intro:not(.hidden)) :is(#radar,.nametag),#pitch.inspecting :is(#radar,.nametag),#pitch:has(#report:not([hidden])) :is(#radar,.nametag){display:none}
+@media(max-width:720px),(pointer:coarse){
+ #radar{top:54px;bottom:auto;left:auto;right:10px;transform:none;width:104px;height:63px}
+ #pitch.official .message{bottom:24%}
+ .nametag{font-size:9px;padding:1px 5px}
+}
+
+/* v1.7 main menu: original night stadium behind the tiles */
+#intro{background:linear-gradient(180deg,#0b102480,#0b102433 45%,#0b102466),url("./art/stadium.svg") center bottom/cover no-repeat,#0e1228}
+#intro:before{display:none}
+.shell:has(#intro:not(.hidden)) .hub-title,.shell:has(#intro:not(.hidden)) .hub-foot{text-shadow:0 2px 10px #000}
+.soon button{backdrop-filter:none;background-color:#141a33e6}

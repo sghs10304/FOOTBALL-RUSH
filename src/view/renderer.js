@@ -1,4 +1,5 @@
 import {studio} from './studio.js';
+import {drawTags} from './hud.js';
 import {buildAim} from './aim.js';
 import {courseMarkers} from './course.js';
 import * as T from 'three';
@@ -11,7 +12,7 @@ export function createRenderer(canvas){
  buildArena(scene);
  const home=buildPlayer(scene,2),goalie=buildPlayer(scene,1),motion=matchMedia('(prefers-reduced-motion: reduce)');
  home.ring.visible=goalie.ring.visible=false;const drawAim=buildAim(scene,canvas);const drawCourse=courseMarkers(scene);const players=new Map(),ball=buildBall(scene,BALL.radius);const camera=new T.PerspectiveCamera(49,1,.1,200);
- const followPosition=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),previousBall=new T.Vector3(0,BALL.radius,9);const look=new T.Vector3();let first=true,tracking=0,powerZoom=0;
+ const followPosition=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),previousBall=new T.Vector3(0,BALL.radius,9);const look=new T.Vector3(),tagPoint=new T.Vector3();let first=true,tracking=0,powerZoom=0;
  const ballShadow=new T.Mesh(new T.CircleGeometry(.26,16),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;scene.add(ballShadow);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  window.addEventListener('resize',resize);resize();
@@ -90,7 +91,7 @@ export function createRenderer(canvas){
    }
   }
   camera.updateMatrixWorld();
-  drawAim(s,p,camera);
+  drawAim(s,p,camera);drawTags(s,camera,canvas,tagPoint);
   renderer.render(scene,camera);
  },stats(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
 }

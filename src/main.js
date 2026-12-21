@@ -10,6 +10,7 @@ import {gates} from './core/course.js';
 import {createState,step,snapshot,activePlayer} from './core/simulation.js';
 import {STEP} from './core/config.js';
 import {capture,blend} from './view/interpolate.js';
+import {drawRadar} from './view/hud.js';
 import {createControls} from './input/controls.js';
 const $=id=>document.getElementById(id),canvas=$('game'),controls=createControls(canvas);
 let state=createState({match:true});
@@ -122,7 +123,7 @@ function update(dt){
  if(state.score+state.awayScore>score)sound.cheer();
  sound.play(state.kickEvent);
 }
-function render(dt,shown=state){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(shown,controls.yaw,dt,controls.closeView);hud();}
+function render(dt,shown=state){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(shown,controls.yaw,dt,controls.closeView);hud();drawRadar(shown);}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){
  if(online.busy){acc=0;before=null;update(dt);}
  else{acc+=dt;while(acc>=STEP){before=capture(state);update(STEP);acc-=STEP;}}
