@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const clock=t=>pad(Math.floor(t/60))+':'+pad(t%60);
 const resets={kickoff:'킥오프',throw:'스로인',corner:'코너킥',goalKick:'골킥',freeKick:'프리킥',penalty:'페널티킥'};
-export const label=p=>p.id===7?'음바페':(p.away?'시티 ':'러시 ')+p.number+'번';
+export const label=p=>p.id===7?'음바페':(p.id>=17||p.id===1?'시티 ':'러시 ')+p.number+'번';
 const team=away=>away?'CITY':'RUSH';
 let rendered;
 export function report(s){
@@ -14,9 +14,9 @@ export function report(s){
  if(!m)return;
  $('time').textContent=clock(m.period===3?Math.floor(m.extra||0):Math.ceil(m.remaining));
  if(m.phase==='break'||m.restart){
-  banner.hidden=false;
+  banner.hidden=!!m.restart?.ready;
   const title=m.restart?resets[m.restart.kind]:m.period===1?'하프타임':'골든골';
-  const info=m.restart?team(m.restart.away)+'  ·  '+(m.restart.away?'상대 팀':'우리 팀'):
+  const info=m.restart?team(m.restart.away!==!!s.guest)+'  ·  '+(m.restart.away?'상대 팀':'우리 팀'):
    m.period===1?'후반전이 곧 시작됩니다':'먼저 득점하면 승리합니다';
   $('ref-title').textContent=title;$('ref-detail').textContent=info;
  }

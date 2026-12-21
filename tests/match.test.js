@@ -55,7 +55,12 @@ for(const away of [false,true]){
    Object.assign(s.ball,{x:kind==='throw'?17.3:8,z:kind==='throw'?2:sign*28.3});
    boundary(s,kind==='throw'?16:8,kind==='throw'?2:27.8*sign);
    assert.equal(s.match.restart.kind,kind);assert.equal(s.match.restart.away,away);
-   run(s,62);assert.equal(s.match.phase,'live');assert(Math.hypot(s.ball.vx,s.ball.vz)>1);
+   run(s,62);
+   if(!away&&kind!=='corner'){
+    assert.equal(s.match.phase,'restart');
+    run(s,21,{action:'pass',z:-1});run(s,14);
+   }
+   assert.equal(s.match.phase,'live');assert(Math.hypot(s.ball.vx,s.ball.vz)>1);
    assert(Number.isFinite(s.ball.y));
   });
  }
@@ -93,7 +98,7 @@ test('full simulated game is finite and produces both teams’ ratings',()=>{
  for(let i=0;i<24500&&s.match.phase!=='finished';i++){
   const p=activePlayer(s);
   const shoot=p.z<-12&&s.charge<.69;
-  step(s,s.counter?{press:true,jockey:true}:shoot?{action:'shoot',x:1,z:-1}:{z:-1,x:s.action?1:0,sprint:true});
+  step(s,s.match.restart?.manual?(s.match.restart.ready&&s.charge<.5?{action:'pass'}:{}):s.counter?{press:true,jockey:true}:shoot?{action:'shoot',x:1,z:-1}:{z:-1,x:s.action?1:0,sprint:true});
   assert(Number.isFinite(s.ball.z+s.ball.x+s.ball.y));
  }
  assert.equal(s.match.phase,'finished');assert.notEqual(s.score,s.awayScore);

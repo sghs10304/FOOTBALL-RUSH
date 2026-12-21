@@ -76,7 +76,7 @@ function attack(s,q,dt){
 function defendShape(s,team,enemies,active,dt){
  const b=s.ball,dir=team===s.players?1:-1;
  const available=team.filter(q=>q!==active);
- const pressure=s.helper&&team===s.players?available.find(q=>q.id===s.helper):
+ const pressure=s.helper&&(s.duel||team===s.players)?available.find(q=>q.id===s.helper):
   active&&gap(active,b)<4?active:closest(available,b);
  const threats=enemies.filter(e=>e.id!==b.ownerId).sort((a,c)=>(c.z-a.z)*dir);
  const spare=available.filter(q=>q!==pressure);
@@ -109,7 +109,7 @@ function defendShape(s,team,enemies,active,dt){
   chase(q,clamp(x,-16,16),clamp(z,-26,26),dt,gap(q,{x,z})>4,q===pressure?.89:1);
  }
 }
-export function tactics(s,p,dt){
+export function tactics(s,p,dt,defender){
  const b=s.ball,m=s.match;
  const offense=s.counter?s.rivals:s.players,defense=s.counter?s.players:s.rivals;
  const carrier=offense.find(q=>q.id===b.ownerId);
@@ -121,7 +121,8 @@ export function tactics(s,p,dt){
   else if(q===loose)chase(q,b.x,b.z,dt,true);
   else support(s,q,offense,defense,dt);
  }
- defendShape(s,defense,offense,s.counter?p:null,dt);
+ if(defender)p=defender;
+ defendShape(s,defense,offense,defender||(s.counter?p:null),dt);
  for(const a of s.players)for(const r of s.rivals)separate(a,r);
  for(const group of [s.players,s.rivals])for(let i=1;i<group.length;i++)
   for(let j=0;j<i;j++)separate(group[i],group[j]);
@@ -143,7 +144,7 @@ export function tactics(s,p,dt){
   if(gap(q,b)<1.15){possess(s,q);touch(s,q);return;}
  }
  if(m.pass&&s.tick-m.pass.at>115)m.pass=null;
- if(s.tick<=s.challengeUntil&&!(s.counter&&p.challenge&&s.tick-s.lostAt>=2))return;
+ if(s.tick<=s.challengeUntil&&!((s.duel||s.counter)&&p.challenge&&s.tick-s.lostAt>=2))return;
  if(Math.hypot(b.vx,b.vz)>20){
   // A planted defender can block a low shot even when it is too fast to trap.
   for(const q of defense)if(gap(q,b)<.58){

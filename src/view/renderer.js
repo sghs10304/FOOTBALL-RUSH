@@ -18,17 +18,24 @@ export function createRenderer(canvas){
  let preview;
  return {preview(){preview??=studio(renderer,canvas);preview();},quality(mode){renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?1:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){drawCourse(s.course);
   goalie.root.visible=goalie.shadow.visible=!!s.keeper&&!s.course;
-  if(goalie.root.visible)animatePlayer(goalie,s.keeper,dt);
+  if(goalie.root.visible)animatePlayer(goalie,s.guest?s.homeKeeper:s.keeper,dt);
   home.root.visible=home.shadow.visible=!!s.homeKeeper;
-  if(s.homeKeeper)animatePlayer(home,s.homeKeeper,dt);
+  if(s.homeKeeper)animatePlayer(home,s.guest?s.keeper:s.homeKeeper,dt);
   for(const m of players.values())m.root.visible=m.shadow.visible=m.ring.visible=false;
-  for(const p of (s.course?s.players:s.players.concat(s.rivals))){if(!players.has(p.id))players.set(p.id,buildPlayer(scene,p.id));const model=players.get(p.id);model.root.visible=model.shadow.visible=true;animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=p.id===s.activeId;}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x,.033,b.z);
+  for(const p of (s.course?s.players:s.players.concat(s.rivals))){if(!players.has(p.id))players.set(p.id,buildPlayer(scene,p.id));const model=players.get(p.id);model.root.visible=model.shadow.visible=true;animatePlayer(model,p,dt,p.id===s.activeId?s.charge:0);model.ring.visible=p.id===s.activeId&&!(s.match?.restart?.kind==="goalKick"&&!s.counter);}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x,.033,b.z);
+  if(s.match?.restart?.kind==='throw'){
+   const model=players.get(s.match.restart.taker);
+   const palm=arm=>arm.elbow.localToWorld(new T.Vector3(0,-.307,0));
+   ball.position.copy(palm(model.arms[0])).lerp(palm(model.arms[1]),.5);
+  }
+  home.ring.visible=s.match?.restart?.taker===2&&!s.counter;
+  goalie.ring.visible=s.match?.restart?.taker===1&&!s.counter;
   const p=activePlayer(s);
   ballShadow.material.opacity=.32/(1+b.y*.42);
   ballShadow.scale.setScalar(.76+Math.min(.35,b.y*.09));
   const flight=s.status==='restart'||s.counter||s.status==='shot'||s.status==='out'||s.status==='goal';
   const zoom=clamp(1.47/camera.aspect,1,1.55);
-  const focusX=clamp((flight?b.x:p.x*.57+b.x*.43)*.78,-12,12);
+  const focusX=clamp((flight?b.x:p.x*.57+b.x*.43)*.78,-12,s.match?.restart?.kind==="throw"?14:12);
   const focusZ=clamp(flight?b.z:p.z*.45+b.z*.55+p.vz*.17-1.7,-FIELD.length/2+5,FIELD.length/2-5);
   powerZoom+=((s.action==='shoot'?s.charge:0)-powerZoom)*(1-Math.exp(-dt*6));
   const zoomScale=zoom*(1-.065*powerZoom);

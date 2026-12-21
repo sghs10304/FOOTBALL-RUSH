@@ -1,3 +1,5 @@
+import {distribution} from './restarts.js';
+import {reverseField,humanDefense} from './duel.js';
 import {initMatch,trackPass,touch,clock,boundary,afterGoal} from './match.js';
 import {tactics} from './tactics.js';
 import {contest,cover,defendInput,defending} from './opposition.js';
@@ -9,7 +11,7 @@ import {passReceiver,passPlan,shotPlan,chargeTime,perfect} from './kicks.js';
 import {FIELD,BALL,PLAYER,STEP,clamp} from './config.js';
 const START=[{id:7,x:0,z:10},{id:10,x:-6,z:1},{id:11,x:6,z:0}];
 const makePlayer=({id,x,z})=>({id,x,z,skillStars:3,vx:0,vz:0,yaw:Math.PI,stamina:100,kick:0,touch:0,burst:0,pushCooldown:0,pushPose:0,pushBuffer:0,turn:0,brake:0,sprinting:false,close:false});
-export function activePlayer(s){return s.players.find(p=>p.id===s.activeId)||s.players[0];}
+export function activePlayer(s){if(s.match?.restart?.kind==="goalKick"&&!s.counter)return s.homeKeeper;return s.players.find(p=>p.id===s.activeId)||s.players[0];}
 export function createState({goalkeeper=true,opposition=false,match=false}={}){const s={
  rivals:opposition?[{id:17,x:-3,z:-4},{id:21,x:4,z:-11}].map(q=>({...makePlayer(q),yaw:0})):[],
  counter:false,awayScore:0,challengeUntil:0,helper:null,keeper:goalkeeper?keeper():null,saves:0,cancelHeld:false,passHeld:false,tick:0,elapsed:0,players:START.map(makePlayer),activeId:7,ball:{x:0,y:BALL.radius,z:9,vx:0,vy:0,vz:0,controlled:false,ownerId:null,spin:0},score:0,attempts:0,passes:0,kickAim:Math.PI,kickEvent:null,missTimer:0,charge:0,action:null,modifier:null,goalTimer:0,status:'ready',lastShot:0,controlLock:0,passTarget:null,meet:null,lastSwitch:false};if(match)initMatch(s,makePlayer);return s;}
@@ -17,6 +19,7 @@ export function resetPositions(s){const f=createState({goalkeeper:!!s.keeper,opp
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearest(s,exclude){return s.players.filter(p=>p.id!==exclude).sort((a,b)=>dist(a,s.ball)-dist(b,s.ball))[0];}
 export function aimedKick(s,p=activePlayer(s)){
+ if(s.match?.restart?.manual)return distribution(s);
  if(s.action==='shoot')return shotPlan(s.ball,s.kickAim,s.modifier,s.charge);
  const q=s.charge<1?passReceiver(s,p,s.kickAim,s.charge):null;
  return {...passPlan(s.ball,q,s.action,s.modifier,s.charge,s.kickAim),receiver:q?.id};
@@ -92,7 +95,7 @@ function goalFollowThrough(s,dt){
   if(!k.recovery)k.dive=0;
  }
 }
-export function step(s,input={},dt=STEP){
+export function step(s,input={},dt=STEP,guest={}){
  if(s.match&&(input.reset||input.course||input.toggleAI)){
   const fresh=createState({match:!!input.reset});
   if(input.course)fresh.course=newRun();
@@ -102,7 +105,7 @@ export function step(s,input={},dt=STEP){
  }
  if(s.match&&s.match.phase==='finished')return;
  s.tick++;
- if(s.match&&clock(s,dt))return;
+ if(s.match&&clock(s,dt,input,guest))return;
  s.elapsed+=dt;
  if(input.toggleAI&&!s.course){
   s.rivals=createState({opposition:!s.rivals.length}).rivals;resetPositions(s);return;
@@ -123,6 +126,8 @@ export function step(s,input={},dt=STEP){
   return;
  }
  s.controlLock=Math.max(0,s.controlLock-dt);
+ const flip=s.duel&&s.counter;
+ if(flip){reverseField(s);[input,guest]=[guest,input];}
  const defense=defending(s);
  if(input.gesture&&(s.action||s.ball.ownerId!==s.activeId))input={...input,skill:null};
  if(defense)input={...input,passDown:input.passDown||input.action==='pass',action:null,charge:false,push:false,run:false,skill:null,close:false};
@@ -173,6 +178,7 @@ export function step(s,input={},dt=STEP){
   else if(!button&&Number.isFinite(input.aim)&&!input.stickyAim)s.kickAim=input.aim;
  }
  s.helper=defense&&input.press?nearest(s,p.id)?.id:null;
+ for(const q of s.players)q.onBall=q===p&&hasBall;
  const skill=skillMove(s,p,input,dt,move);
  if(defense)defendInput(s,p,input,dt);
  else{p.jockey=false;p.challenge=null;}
@@ -224,14 +230,19 @@ export function step(s,input={},dt=STEP){
  }else if(s.action){
   release(s,p);s.charge=0;s.action=null;s.modifier=null;
  }
- if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
+ if(s.duel){
+  const defender=humanDefense(s,guest,dt);
+  tactics(s,p,dt,defender);
+  if(flip)reverseField(s);
+  if(s.kickEvent?.tick===s.tick)s.match.shotAt=s.tick;
+ }else if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
  if(s.match?.phase==='restart')return;
  defend(s,dt);
  const oldZ=b.z;
  simulateBall(s,dt);
  if(s.match&&s.match.phase!=='live')return;
  checkCourse(s,p,oldZ,dt);
- if(!s.counter&&s.status!=='goal'&&!s.missTimer){if(s.controlLock===0){
+ if((s.duel||!s.counter)&&s.status!=='goal'&&!s.missTimer){if(s.controlLock===0){
    if(b.controlled)s.status='dribble';
    else if(s.status!=='shot'||Math.hypot(b.vx,b.vz)<4||s.tick-s.kickEvent.tick>135)s.status='ready';
   }}

@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. Night League v1.0.0.
+Original low-poly 3D browser football game. Night League v1.2.0.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -10,7 +10,7 @@ Arrow keys: screen-relative movement (attack right). E: sprint. Space + arrows: 
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
-- `src/core/simulation.js`: deterministic fixed-60 Hz simulation and serializable state, no rendering or browser references. The future server will run the same logic; network transport is not yet implemented.
+- `src/core/simulation.js`: deterministic fixed-60 Hz simulation and serializable state, no rendering or browser references. A Durable Object per room runs this same simulation for both online teams.
 - `src/input/controls.js`: keyboard and touch to simulation input.
 - `src/view/`: original procedural arena, models and render-only animation.
 - `src/main.js`: lifecycle, fixed-step loop, HUD, test hooks.
@@ -54,3 +54,8 @@ Edit profiles in src/view/kit.js to vary height (cm), weight (kg), relative arm 
 The two red outfield players press, cover and counter towards the left goal. Press B or tap the mode label to toggle between AI and keeper practice. Position resets on mode changes. Time trial excludes opposing players. This legacy drill has been superseded by the 5v5 match.
 - Defend with Space for a light challenge or shoulder contest, D for a standing tackle, A for a slide, C to jockey, Q for second-player pressure, S to switch, and E to sprint.
 - With the ball, Space is close control, D shoots, A lobs and C pushes. Shift is reserved for skill commands. The team's test rating is three stars. Feint and stepover require two stars and roulette requires three.
+
+## Online friendlies
+Use 방 만들기 to host, then share the invitation link or 8-character code. Each browser controls one team attacking to the right. Exiting ends the room. Sessions are ephemeral, with a 25-second grace period for a dropped connection in the same tab. No account or permanent match storage is used.
+
+The Pages frontend probes /health before enabling the room controls. Deploy server/worker.js with the included wrangler.jsonc (SQLite Durable Object binding ROOMS). Set the permitted Pages origin in the worker and the corresponding WSS endpoint in src/online.js together. The server accepts only input commands and sends views at 20 Hz. Local AI, practice and the model viewer work without a room server.

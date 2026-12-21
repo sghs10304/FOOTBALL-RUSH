@@ -67,3 +67,27 @@
 #history{max-height:64px;overflow:auto;line-height:1.7}
 #again{background:var(--lime);color:#081f25}
 @media(max-width:650px){#report{padding:10px}.sheet{grid-template-columns:1fr;padding:15px}.result-right{grid-row:4}#ratings>div{padding:5px 0}#outcome{font-size:30px}.goal-banner small{font-size:13px}}
+
+/* Friendly match lobby */
+#network[hidden],#waiting[hidden],#lobby[hidden]{display:none}
+#lobby,#waiting{width:min(100%,410px);margin:12px 0;padding:12px;background:#0c202bdd;border:1px solid #578082;border-radius:12px}
+#lobby strong,#waiting strong{font-size:14px;color:white}
+#lobby span{color:#86ece5;font:700 11px monospace;letter-spacing:1px}
+#lobby div,#waiting,#network{display:flex;align-items:center;gap:7px}
+#lobby div{margin-top:8px}
+#lobby button,#waiting button,#leave{font-size:13px;white-space:nowrap;padding:10px 12px;border:0;border-radius:7px;background:#29454f;color:white}
+#lobby #host,#waiting button{background:#8af2df;color:#0c282b}
+#room-code{min-width:0;flex:1;width:100px;background:#09171e;border:1px solid #467078;color:white;border-radius:7px;padding:9px;font:700 14px monospace;text-transform:uppercase;letter-spacing:1px}
+#waiting{justify-content:space-between}
+#room-id{color:var(--lime);font:800 19px monospace;letter-spacing:2px;user-select:all}
+#network{position:absolute;right:16px;top:92px;z-index:9;padding:5px 5px 5px 12px;background:#0a2029ed;border-radius:10px;font-size:12px;color:#acffea}
+#leave{padding:6px 10px}
+@media(min-width:950px){#intro .intro-card{max-width:500px}#intro .key-grid{margin:10px 0}#intro h1{font-size:56px}}
+@media(max-width:700px){#network{top:5px;right:4px;font-size:11px}#intro{padding-top:48px}#lobby button{padding:10px 7px}}
+#intro{background:linear-gradient(90deg,#07161ff7 0%,#0a1a24e8 36%,#12223170 76%,#0e182333)}
+#intro .intro-card p{max-width:450px;word-break:keep-all}
+#keys summary{cursor:pointer;color:#c6e4e9;font-size:14px;padding:8px 0}
+#intro #start-btn{width:min(100%,410px);border-radius:10px}
+#pitch:has(#intro:not(.hidden)) :is(.hud-top,.hud-bottom,#referee,.message,.touch-controls){visibility:hidden}
+#lobby #availability{background:none;color:#86ece5;font-size:12px;padding:0}
+#lobby button:disabled{opacity:.5;cursor:default}

@@ -12,6 +12,10 @@ export function possess(s,p){
  const b=s.ball;
  s.counter=s.rivals.includes(p);
  if(s.counter){
+  if(s.duel){
+   s.remoteId=p.id;s.cancelHeld=true;s.passHeld=false;s.helper=null;s.lastPush=false;
+   for(const q of s.rivals){q.challenge=null;q.jockey=false;}
+  }
   s.lostAt=s.tick;s.counterPass=s.status==='awayPass';
   for(const q of s.players){q.run=null;q.trick=null;q.scoop=0;q.shield=false;q.pushBuffer=0;}
  }else{

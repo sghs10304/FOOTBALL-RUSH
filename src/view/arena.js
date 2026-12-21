@@ -24,7 +24,7 @@ export function buildArena(scene){
   for(let row=0;row<5;row++)box(stadium,row%2?seat:wall,0,.5+row*.54,s*(hl+5.8+row*.70),w+12,1+row*1.08,.68);
   box(stadium,neon,0,1.67,s*(hl+4.72),w+12,.07,.05);
  }
- for(const side of [-1,1]){
+ for(const side of [-1]){
   box(stadium,wall,side*(hw+2.1),.75,0,.6,1.5,l+8);
   box(stadium,neon,side*(hw+1.77),1.54,0,.07,.06,l+8);
   for(let row=0;row<6;row++)box(stadium,row%2?seat:wall,side*(hw+3.3+row*.83),.5+row*.45,0,.8,1+row*.9,l+9);

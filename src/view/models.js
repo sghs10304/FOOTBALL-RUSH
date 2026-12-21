@@ -15,7 +15,7 @@ export function animatePlayer(model,p,dt,charge=0){
  model.root.position.set(p.x,0,p.z);
  model.root.rotation.y=p.yaw;
  poseRunner(model,p,dt);
- if(charge>0){
+ if(charge>0&&!p.throwIn){
   const wind=Math.min(1,charge*3);
   model.spine.rotation.y-=wind*.28;
   model.arms[0].shoulder.rotation.z-=wind*.49;
@@ -53,10 +53,15 @@ export function animatePlayer(model,p,dt,charge=0){
   }else if(challenge==='stand')model.legs[1].hip.rotation.x=-.91;
   else if(challenge==='shoulder')model.spine.rotation.z=.42;
  }
- if(p.throwIn){
-  for(const arm of model.arms){
-   arm.shoulder.rotation.x=-2.75;arm.elbow.rotation.x=-.57;
-  }
+ if(p.throwIn||p.followThrow>0){
+  const release=p.throwMotion||0,follow=p.followThrow>0?1-p.followThrow/.24:0;
+  const swing=p.throwIn?release*release:1;
+  model.spine.rotation.set(-.09-.08*charge+.22*swing+.11*follow,0,0);
+  model.arms.forEach(({shoulder,elbow},i)=>{
+   shoulder.rotation.x=-2.78+.51*swing+.82*follow;
+   shoulder.rotation.z=(i?1:-1)*(-.086+.19*follow);
+   elbow.rotation.x=-.82+.62*swing;
+  });
  }
  if(p.id<=2){
   const reach=p.reach;
@@ -64,6 +69,10 @@ export function animatePlayer(model,p,dt,charge=0){
   model.body.position.y+=.46*reach;
   model.arms.forEach(({shoulder},i)=>shoulder.rotation.z=(i?1:-1)*(.65+reach*(i===(p.dive>0?1:0)?2.23:.16)));
   model.spine.rotation.x=.24;
+  if(p.high){
+   model.body.position.y+=p.high*.18;
+   for(const arm of model.arms)arm.shoulder.rotation.x-=p.high*2.9;
+  }
  }
  if(p.scoop>0){
   const turn=Math.sin(Math.PI*p.scoop/.27);

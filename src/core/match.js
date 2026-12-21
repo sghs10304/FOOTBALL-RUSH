@@ -1,3 +1,4 @@
+import {prepare,distribution} from './restarts.js';
 import {BALL,FIELD,clamp} from './config.js';
 import {keeper} from './keeper.js';
 
@@ -24,7 +25,7 @@ export function initMatch(s,make){
 function resetPlayer(p,x,z){
  Object.assign(p,{x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
   pushPose:0,pushBuffer:0,trick:null,shield:false,challenge:null,followTime:0,plant:0,scoop:0,stun:0,
-  throwIn:false,space:null,task:null,jockey:false,brake:0,turn:0,sprinting:false,close:false,readyAt:0,dribble:false,cooldown:0});
+  throwIn:false,throwMotion:0,followThrow:0,space:null,task:null,jockey:false,brake:0,turn:0,sprinting:false,close:false,readyAt:0,dribble:false,cooldown:0});
 }
 export function restart(s,kind,away,x,z){
  const m=s.match,dir=away?1:-1,team=away?s.rivals:s.players;
@@ -60,12 +61,15 @@ export function restart(s,kind,away,x,z){
  });
  for(const k of [s.keeper,s.homeKeeper])Object.assign(k,keeper(k===s.homeKeeper));
  if(gk){taker.x=x;taker.z=z-dir*.55;}
- if(kind==='throw'){taker.yaw=-Math.sign(x)*Math.PI/2;taker.throwIn=true;}
+ if(kind==='throw'){taker.yaw=-Math.sign(x)*Math.PI/2;taker.throwIn=true;taker.x=Math.sign(x)*17;taker.z=z;}
  Object.assign(s.ball,{x,z,y:kind==='throw'?1.93:BALL.radius,vx:0,vy:0,vz:0,spin:0,controlled:true,ownerId:taker.id,touchDrag:1.2});
  Object.assign(s,{counter:away,activeId:away?(kick?7:4):gk?4:taker.id,charge:0,action:null,modifier:null,helper:null,
   status:'restart',passTarget:null,meet:null,kickEvent:null,goalTimer:0,controlLock:0,cancelHeld:false,lastPush:false});
+ if(s.duel)s.remoteId=away?(gk?24:taker.id):(kick?17:24);
  m.last=taker.id;m.shotAt=null;m.pass=m.assist=null;m.phase='restart';m.counts[kind]++;
- m.restart={kind,away,x,z,wait:foul?1.45:kick?1.05:.98,taker:taker.id};
+ const manual=(gk||kind==='throw')&&(!away||s.duel);
+ if(manual)s.kickAim=taker.yaw;
+ m.restart={kind,away,x,z,manual,wait:manual?.3:foul?1.45:kick?1.05:.98,taker:taker.id};
 }
 export function trackPass(s,from,to){
  const m=s.match;
@@ -106,7 +110,7 @@ function periodEnd(s){
  m.phase='break';m.wait=2.6;s.status='break';s.charge=0;s.action=null;
 }
 // Only live play consumes the 90 seconds. A goal on the last tick counts.
-export function clock(s,dt){
+export function clock(s,dt,input={},guest={}){
  const m=s.match;
  if(m.phase==='finished')return true;
  if(m.phase==='break'){
@@ -119,7 +123,27 @@ export function clock(s,dt){
  }
  if(m.phase==='restart'){
   const r=m.restart;
-  if((r.wait-=dt)<=0){
+  if(r.manual||r.kind==='throw'){
+   const p=prepare(s,r.away?guest:input,dt);
+   if(!p)return true;
+   if(r.manual){
+    const plan=distribution(s),b=s.ball,team=r.away?s.rivals:s.players;
+    const receiver=team.find(q=>q.id===plan.receiver);
+    trackPass(s,p,receiver);
+    Object.assign(b,{vx:Math.sin(plan.aim)*plan.speed,vz:Math.cos(plan.aim)*plan.speed,vy:plan.loft,controlled:false,ownerId:null});
+    if(r.kind==='goalKick'){
+     p.kick=.34;p.kickDir=plan.aim;
+     s.kickEvent={tick:s.tick,pass:true,power:s.charge,id:p.id,x:b.x,y:b.y,z:b.z};
+    }
+    const next=receiver||team.filter(q=>q!==p).sort((a,c)=>Math.hypot(a.x-plan.x,a.z-plan.z)-Math.hypot(c.x-plan.x,c.z-plan.z))[0];
+    if(r.away)s.remoteId=next.id;else{s.activeId=next.id;s.passes++;}
+    s.passTarget=next.id;s.meet={x:plan.x,z:plan.z,until:s.tick+138};
+    s.charge=0;s.action=null;s.status='pass';s.controlLock=.22;
+    s.challengeUntil=s.tick+15;s.lostAt=s.tick;m.phase='live';m.restart=null;
+    return true;
+   }
+  }
+  if(r.kind==='throw'||(r.wait-=dt)<=0){
    m.phase='live';m.restart=null;
    s.status=r.away?'counter':'dribble';s.challengeUntil=s.tick+(r.kind==='kickoff'?66:24);
    m.openUntil=s.tick+(r.kind==='kickoff'?60:0);
@@ -129,7 +153,7 @@ export function clock(s,dt){
    taker.throwIn=false;
    if(r.kind==='penalty'||r.kind==='freeKick'){
     // The user keeps control on attacking free kicks. AI penalties are struck immediately.
-    if(r.kind==='penalty'&&r.away){
+    if(r.kind==='penalty'&&r.away&&!s.duel){
      const dx=(s.tick%2?1:-1)*(2.1+s.tick%9*.13);
      Object.assign(s.ball,{vx:dx*3.5,vz:24.5,vy:5,controlled:false,ownerId:null});
      taker.kick=.34;taker.kickDir=Math.atan2(dx,7);m.stats[taker.id].shots++;
@@ -137,7 +161,7 @@ export function clock(s,dt){
     }
     return true;
    }
-   if(r.kind!=='kickoff'||r.away){
+   if(r.kind!=='kickoff'||(r.away&&!s.duel)){
     let receiver=team.filter(p=>p!==taker).sort((a,b)=>Math.hypot(a.x-r.x,a.z-r.z)-Math.hypot(b.x-r.x,b.z-r.z))[0];
     if(r.kind==='goalKick')receiver=team[[1,2,3][m.counts.goalKick%3]];
     if(r.kind==='kickoff')receiver=team[[1,2,3,2,1][m.counts.kickoff%5]];
@@ -170,6 +194,7 @@ export function feed(s,p,q,kind='pass'){
  p.kick=kind==='throw'?0:.34;p.kickDir=Math.atan2(dx,dz);s.controlLock=.2;
  s.status=p.away?'awayPass':'pass';
  m.pass.x=x;m.pass.z=z;
+ if(s.duel&&p.away){s.remoteId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145};}
  if(!p.away){s.passes++;s.activeId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145};}
 }
 export function boundary(s,oldX,oldZ){

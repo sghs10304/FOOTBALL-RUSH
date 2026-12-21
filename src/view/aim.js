@@ -28,7 +28,9 @@ export function buildAim(scene,canvas){
    fx.classList.toggle('power',event.perfect);
    fx.querySelector('b').textContent=event.perfect?'POWER!':'';
   }
-  const visible=!!s.action;
+  const restart=s.match?.restart;
+  const placing=restart?.manual&&restart.ready&&!s.counter;
+  const visible=!!s.action||placing;
   pointer.visible=visible;target.visible=false;
   if(meter)meter.hidden=!visible||!fill;
   if(!visible)return;
@@ -42,19 +44,19 @@ export function buildAim(scene,canvas){
   pointer.position.set(s.ball.x,.067,s.ball.z);
   pointer.rotation.y=plan.aim;
   stem.scale.z=length;stem.position.z=.25+length/2;tip.position.z=.44+length;
-  ink.color.setHex(power>=1?0xff573f:receiver?0x80faff:0xe6ff96);
+  ink.color.setHex(power>=1&&!placing?0xff573f:receiver?0x80faff:0xe6ff96);
   if(!fill)return;
-  screen.set(p.x,2.1,p.z).project(camera);
+  screen.set(p.x,p.throwIn?2.6:2.1,p.z).project(camera);
   meter.style.left=Math.max(49,Math.min(canvas.clientWidth-49,(screen.x+1)*canvas.clientWidth/2))+'px';
   meter.style.top=Math.max(42,(1-screen.y)*canvas.clientHeight/2)+'px';
   const shot=s.action==='shoot'&&s.modifier!=='chip';
   meter.classList.toggle('shot',shot);
   meter.classList.toggle('perfect',shot&&perfect(power));
   meter.classList.toggle('hot',power>.75);
-  meter.classList.toggle('over',power>=1);
+  meter.classList.toggle('over',power>=1&&!placing);
   fill.style.transform='scaleX('+power+')';
-  const name=({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
+  const name=placing?(p.throwIn?'스로인':s.action==='cross'?'긴 골킥':'골킥'):({drive:'강한 패스',lob:'로빙 침투',chip:'칩 슛',curve:'감아차기'})[s.modifier]||
    ({shoot:'슛',through:'침투',pass:'패스',cross:'로빙'})[s.action];
-  if(label)label.textContent=power>=1?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+(receiver.id===7?10:receiver.id===10?7:receiver.id):'');
+  if(label)label.textContent=power>=1&&!placing?'오버파워':shot&&perfect(power)?'POWER':name+(receiver?' · '+(receiver.id===7?10:receiver.id===10?7:receiver.id):'');
  };
 }
