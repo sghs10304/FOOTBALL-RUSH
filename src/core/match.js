@@ -195,7 +195,8 @@ export function feed(s,p,q,kind='pass'){
  const t=clamp(d/15,.58,1.2),speed=air?d*.12/-Math.expm1(-.12*t):Math.min(26,d*.78+6);
  trackPass(s,p,q);
  Object.assign(b,{vx:dx/d*speed,vz:dz/d*speed,vy:air?4.905*t-(b.y-BALL.radius)/t:0,spin:0,ownerId:null,controlled:false});
- p.kick=kind==='throw'?0:.34;p.kickDir=Math.atan2(dx,dz);s.controlLock=.2;
+ p.kick=kind==='throw'?0:.34;p.kickDir=Math.atan2(dx,dz);
+ if(kind!=='throw')s.kickEvent={tick:s.tick,pass:true,power:.45,id:p.id,x:b.x,y:b.y,z:b.z};s.controlLock=.2;
  s.status=p.away?'awayPass':'pass';
  m.pass.x=x;m.pass.z=z;
  if(s.duel&&p.away){s.remoteId=q.id;s.passTarget=q.id;s.meet={x,z,until:s.tick+145,air};}

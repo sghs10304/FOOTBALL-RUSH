@@ -15,7 +15,9 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  const length=Math.hypot(mx,mz),moving=length>.05;
  mx/=Math.max(1,length);mz/=Math.max(1,length);
  p.inputX=mx;p.inputZ=mz;
- p.sprinting=!!sprint&&moving&&p.stamina>5;
+ // Once empty, recover a usable reserve before sprinting again.
+ if(p.stamina<=5)p.tired=true;else if(p.stamina>=25)p.tired=false;
+ p.sprinting=!!sprint&&moving&&!p.tired;
  p.close=!!close&&moving;
  const drain=p.sprinting?PLAYER.staminaDrain: -PLAYER.staminaRecovery;
  p.stamina=clamp(p.stamina+(p.close? -Math.max(5,drain+4):-drain)*dt,0,100);
@@ -27,7 +29,7 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  // Brake as a vector. Diagonal input has the same acceleration budget as axial input.
  const brake=!coast&&(!moving||alignment<.36||speed>cap+.1);
  const weight=p.onBall&&!p.close&&!p.receive;
- const acc=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
+ const acc=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?(moving?PLAYER.braking+(reverse?10:5):PLAYER.coasting):PLAYER.acceleration+6;
  const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
  const f=Math.min(1,dt*acc*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
  if(coast){
@@ -35,7 +37,15 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   const carryCap=dribbleSpeed(p);
   p.inputX=p.vx/carryCap;p.inputZ=p.vz/carryCap;
  }else{
-  p.vx+=dx*f;p.vz+=dz*f;
+  // Ordinary turns bend the run on an arc. Cuts past 100 degrees still brake and replant.
+  const bend=moving&&speed>2.5&&!p.burst&&!p.direct?Math.atan2(p.vz*mx-p.vx*mz,p.vx*mx+p.vz*mz):0;
+  if(Math.abs(bend)>.05&&Math.abs(bend)<1.75){
+   const heading=Math.atan2(p.vx,p.vz),turn=Math.min(Math.abs(bend),dt*(weight?28:32)*(p.close?1.22:1)/speed);
+   const want=cap*Math.min(1,length)*(1-.12*Math.min(1,Math.abs(bend)/1.57));
+   const pace=speed+clamp(want-speed,-dt*14,dt*acc);
+   const next=heading+Math.sign(bend)*turn;
+   p.vx=Math.sin(next)*pace;p.vz=Math.cos(next)*pace;
+  }else{p.vx+=dx*f;p.vz+=dz*f;}
  }
  if(!p.receive&&((brake&&!p.brake)||(!p.wasSprinting&&p.sprinting&&!p.burst)))p.touch=Math.min(p.touch,.035);
  p.wasSprinting=p.sprinting;

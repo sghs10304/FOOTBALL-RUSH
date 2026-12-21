@@ -1,4 +1,4 @@
-import {advanceFlight,intercept,prepareHeaders,header} from './aerial.js';
+import {advanceFlight,intercept,prepareHeaders,header,hitFrame} from './aerial.js';
 import {distribution} from './restarts.js';
 import {reverseField,humanDefense} from './duel.js';
 import {initMatch,trackPass,touch,clock,boundary,afterGoal} from './match.js';
@@ -61,8 +61,9 @@ function touchBall(s,p,input){const b=s.ball;
  else contact(p,b,settle);
  touch(s,p);b.ownerId=p.id;b.controlled=true;s.passTarget=null;s.meet=null;
 }
-function simulateBall(s,dt){const b=s.ball,wasZ=b.z,oldX=b.x,ground=b.y<=BALL.radius+.001&&b.vy<=0;
+function simulateBall(s,dt){if(s.keeper?.hold||s.homeKeeper?.hold)return;const b=s.ball,wasZ=b.z,oldX=b.x,oldY=b.y,ground=b.y<=BALL.radius+.001&&b.vy<=0;
  advanceFlight(b,dt,ground);
+ hitFrame(b,{x:oldX,y:oldY,z:wasZ});
  if(b.y<BALL.radius){b.y=BALL.radius;b.vy=Math.abs(b.vy)>.8?-b.vy*BALL.bounce:0;}
  if(s.match){boundary(s,oldX,wasZ);return;}
  const line=FIELD.length/2,goal=Math.abs(b.x)<FIELD.goalWidth/2-BALL.radius&&b.y<FIELD.goalHeight-BALL.radius;
@@ -194,6 +195,8 @@ export function step(s,input={},dt=STEP,guest={}){
  }
  s.helper=defense&&input.press?nearest(s,p.id)?.id:null;
  for(const q of s.players)q.onBall=q===p&&hasBall;
+ // Running arcs are for the player being steered. AI positioning and pass meeting stay direct.
+ for(const q of [...s.players,...s.rivals])q.direct=q!==p||!!s.meet&&s.passTarget===q.id;
  const skill=skillMove(s,p,input,dt,move);
  if(defense)defendInput(s,p,input,dt);
  else{p.jockey=false;p.challenge=null;}

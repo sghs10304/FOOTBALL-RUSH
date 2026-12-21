@@ -9,10 +9,11 @@ import {kickAudio} from './view/impact.js';
 import {gates} from './core/course.js';
 import {createState,step,snapshot,activePlayer} from './core/simulation.js';
 import {STEP} from './core/config.js';
+import {capture,blend} from './view/interpolate.js';
 import {createControls} from './input/controls.js';
 const $=id=>document.getElementById(id),canvas=$('game'),controls=createControls(canvas);
 let state=createState({match:true});
-let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0;
+let view,active=false,last=0,acc=0,manual=false,frameCount=0,statTime=0,fps=0,before=null;
 const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stamina'),staminaText:$('stamina-text'),possession:$('possession'),message:$('message'),goal:$('goal-banner'),fps:$('fps'),draws:$('draws')};
 const sound=kickAudio(),passKey=document.querySelector('[data-control=pass]');
 let inspecting=false;
@@ -93,7 +94,7 @@ function hud(){
  }
  ui.goal.classList.toggle('show',goal&&(!c||c.finished));}
 function newGame(match,course=false){
- resetBroadcast();const best=state.courseBest;controls.clear();state=createState({match});applySquad(state,loadSquad());state.courseBest=best;
+ before=null;resetBroadcast();const best=state.courseBest;controls.clear();state=createState({match});applySquad(state,loadSquad());state.courseBest=best;
  if(course)step(state,{course:true});
  canvas.focus();$('report').hidden=true;
 }
@@ -121,11 +122,11 @@ function update(dt){
  if(state.score+state.awayScore>score)sound.cheer();
  sound.play(state.kickEvent);
 }
-function render(dt){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
+function render(dt,shown=state){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(shown,controls.yaw,dt,controls.closeView);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){
- if(online.busy){acc=0;update(dt);}
- else{acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}}
- render(dt);
+ if(online.busy){acc=0;before=null;update(dt);}
+ else{acc+=dt;while(acc>=STEP){before=capture(state);update(STEP);acc-=STEP;}}
+ render(dt,online.busy||!active||inspecting||$('guide').open?state:blend(before,state,acc/STEP));
  }
  frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}
 window.render_game_to_text=()=>JSON.stringify({...snapshot(state),mode:active?state.match?'match':'training':'menu',cameraYaw:controls.yaw,graphics:view?.stats()||null});

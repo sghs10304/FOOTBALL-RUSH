@@ -58,7 +58,8 @@ function attack(s,q,dt){
   const power=19+s.tick%8,t=d/power;
   Object.assign(b,{vx:dx/d*power,vz:dz/d*power,vy:Math.min(7,(.7+(s.tick%7)*.16)/t+4.905*t),spin:0,ownerId:null,controlled:false});
   s.status='awayShot';s.controlLock=.25;s.challengeUntil=s.tick+7;
-  q.kick=.34;q.kickDir=Math.atan2(dx,dz);m.last=q.id;m.stats[q.id].shots++;m.shotAt=s.tick;
+  q.kick=.34;q.kickDir=Math.atan2(dx,dz);m.last=q.id;
+  s.kickEvent={tick:s.tick,pass:false,power:clamp((power-12)/21,0,1),id:q.id,x:b.x,y:b.y,z:b.z};m.stats[q.id].shots++;m.shotAt=s.tick;
   return;
  }
  let target,high=-Infinity;
@@ -138,6 +139,8 @@ export function tactics(s,p,dt,defender){
    }
   }
  }
+ // Nobody may strip the ball out of a keeper's hands.
+ if(s.keeper?.hold||s.homeKeeper?.hold)return;
  if(b.y>.62)return;
  if(s.counter&&b.ownerId===null&&s.controlLock<=0&&Math.hypot(b.vx,b.vz)<19){
   const q=closest(s.rivals,b);

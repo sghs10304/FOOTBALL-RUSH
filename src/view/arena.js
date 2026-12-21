@@ -7,6 +7,20 @@ function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(boxGeo,mat);m.position.s
 function lines(parent,coords,color=0xf4f9ef){const geometry=new T.BufferGeometry().setFromPoints(coords.map(([x,z])=>new T.Vector3(x,.027,z)));const line=new T.Line(geometry,new T.LineBasicMaterial({color}));parent.add(line);}
 function rect(parent,x1,z1,x2,z2){lines(parent,[[x1,z1],[x2,z1],[x2,z2],[x1,z2],[x1,z1]]);}
 function circle(parent,x,z,r){const c=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;c.push([x+Math.sin(a)*r,z+Math.cos(a)*r]);}lines(parent,c);}
+// Pitch markings never move. One segment batch per colour.
+function mergeLines(stadium){
+ const byColor=new Map();
+ for(const line of stadium.children.filter(c=>c.isLine&&!c.isLineSegments)){
+  const color=line.material.color.getHex(),p=line.geometry.attributes.position.array;
+  if(!byColor.has(color))byColor.set(color,[]);
+  for(let i=0;i+5<p.length;i+=3)byColor.get(color).push(...p.slice(i,i+6));
+  stadium.remove(line);line.geometry.dispose();line.material.dispose();
+ }
+ for(const [color,points] of byColor){
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  stadium.add(new T.LineSegments(geometry,new T.LineBasicMaterial({color})));
+ }
+}
 export function buildArena(scene){
  night(scene);const w=FIELD.width,l=FIELD.length,hw=w/2,hl=l/2,stadium=new T.Group();scene.add(stadium);
  const turf=[material(0x23774e),material(0x206b49)];const ground=material(0x142b2c),wall=material(0x0a1330),trim=material(0x46616a),seat=material(0x222750),neon=basic(0x42faff);
@@ -46,6 +60,7 @@ export function buildArena(scene){
  const ribbon=new T.Mesh(new T.PlaneGeometry(l+8,1.3),new T.MeshBasicMaterial({map}));
  ribbon.position.set(-hw-1.78,.77,0);ribbon.rotation.y=Math.PI/2;stadium.add(ribbon);
  // Stands, turf and goal bars never move. Submit each material in one batch.
+ mergeLines(stadium);
  const batches=new Map();
  for(const part of stadium.children){
   if(part.geometry!==boxGeo)continue;

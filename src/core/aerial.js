@@ -1,4 +1,4 @@
-import {BALL,STEP,clamp} from './config.js';
+import {BALL,FIELD,STEP,clamp} from './config.js';
 import {touch} from './match.js';
 
 // Integrate a copy with the same fixed steps as live play, including spin.
@@ -10,6 +10,29 @@ export function advanceFlight(b,dt,ground=false){
  }
  b.vx*=drag;b.vz*=drag;if(!ground)b.vy-=BALL.gravity*dt;
  b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
+}
+// Posts and crossbar. Sweep this tick so a hard shot cannot tunnel through.
+export function hitFrame(b,from){
+ const half=FIELD.length/2,post=FIELD.goalWidth/2,R=BALL.radius+.06;
+ for(const line of [-half,half]){
+  if(Math.abs(b.z-line)>1.5&&Math.abs(from.z-line)>1.5)continue;
+  for(const x of [-post,post])if((from.y+b.y)/2<FIELD.goalHeight+R&&bounce(b,from,'x','vx',x,line,R))return true;
+  if(Math.min(Math.abs(from.x),Math.abs(b.x))<=post&&bounce(b,from,'y','vy',FIELD.goalHeight,line,R))return true;
+ }
+ return false;
+}
+function bounce(b,from,a,va,ca,cz,R){
+ const da=b[a]-from[a],dz=b.z-from.z,oa=from[a]-ca,oz=from.z-cz;
+ const q=da*da+dz*dz,k=oa*da+oz*dz,c=oa*oa+oz*oz-R*R,disc=k*k-q*c;
+ if(q<1e-12||k>=0||disc<0)return false;
+ const t=c<=0?0:(-k-Math.sqrt(disc))/q;
+ if(t>1)return false;
+ const pa=from[a]+da*t,pz=from.z+dz*t,len=Math.hypot(pa-ca,pz-cz)||1,na=(pa-ca)/len,nz=(pz-cz)/len;
+ const into=b[va]*na+b.vz*nz;
+ if(into>=0)return false;
+ b[va]-=1.65*into*na;b.vz-=1.65*into*nz;b.spin=0;
+ b[a]=ca+na*(R+.001);b.z=cz+nz*(R+.001);
+ return true;
 }
 export function intercept(ball,height){
  const b={...ball};

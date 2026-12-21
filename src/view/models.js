@@ -69,7 +69,9 @@ export function animatePlayer(model,p,dt,charge=0){
    elbow.rotation.x=-.82+.62*swing;
   });
  }
- if(p.id<=2){
+  if(p.id<=2&&p.hold>0){
+  model.arms.forEach(({shoulder,elbow},i)=>{shoulder.rotation.x=-.62;shoulder.rotation.z=(i?1:-1)*.12;elbow.rotation.x=-1.25;});
+ }else if(p.id<=2){
   const reach=p.reach;
   model.body.rotation.z=-p.dive*reach*1.08;
   model.body.position.y+=.46*reach;
@@ -89,9 +91,23 @@ export function animatePlayer(model,p,dt,charge=0){
  if(p.kick>0)model.root.rotation.y+=Math.atan2(Math.sin(p.kickDir-p.yaw),Math.cos(p.kickDir-p.yaw))*Math.min(1,p.kick/.22);
  model.shadow.position.set(p.x,.032,p.z);model.ring.position.set(p.x,.036,p.z);
 }
+export function disposePlayer(scene,{root,shadow,ring}){
+ for(const object of [root,shadow,ring]){
+  scene.remove(object);
+  object.traverse(m=>{
+   m.geometry?.dispose();
+   // Kit meshes share one material. Face, shadow and ring materials are per player.
+   if(m.material&&!m.material.vertexColors){m.material.map?.dispose();m.material.dispose();}
+  });
+ }
+}
 export function buildBall(scene,radius){const root=new T.Group();scene.add(root);
  part(root,new T.IcosahedronGeometry(radius,2),mat(0xf8fbef),0,0,0,1,1,1);
  const patches=new T.DodecahedronGeometry(1,0).attributes.position;
- const seen=new Set();for(let i=0;i<patches.count;i+=9){const a=new T.Vector3();for(let j=i;j<Math.min(i+9,patches.count);j++)a.add(new T.Vector3().fromBufferAttribute(patches,j));a.normalize();const key=[a.x,a.y,a.z].map(x=>Math.round(x*10)).join();if(seen.has(key))continue;seen.add(key);const patch=new T.Mesh(new T.CircleGeometry(radius*.27,5),mat(0x21323a));patch.position.copy(a.clone().multiplyScalar(radius*.986));patch.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),a);root.add(patch);}
+ const seen=new Set(),spots=[];for(let i=0;i<patches.count;i+=9){const a=new T.Vector3();for(let j=i;j<Math.min(i+9,patches.count);j++)a.add(new T.Vector3().fromBufferAttribute(patches,j));a.normalize();const key=[a.x,a.y,a.z].map(x=>Math.round(x*10)).join();if(seen.has(key))continue;seen.add(key);const spot=new T.CircleGeometry(radius*.27,5).toNonIndexed();spot.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),a));const at=a.clone().multiplyScalar(radius*.986);spot.translate(at.x,at.y,at.z);spots.push(spot);}
+ // All patches share one draw call.
+ const merged=new T.BufferGeometry();
+ for(const name of ['position','normal'])merged.setAttribute(name,new T.Float32BufferAttribute(spots.flatMap(g=>[...g.attributes[name].array]),3));
+ spots.forEach(g=>g.dispose());root.add(new T.Mesh(merged,mat(0x21323a)));
  return root;
 }

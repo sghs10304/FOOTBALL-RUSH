@@ -31,7 +31,7 @@ export function humanDefense(s,input,dt){
  const alternate=()=>s.rivals.filter(q=>q.id!==s.remoteId).sort((a,b)=>distance(a)-distance(b))[0];
  if(input.passTap)s.remoteId=alternate().id;
  const d=s.rivals.find(q=>q.id===s.remoteId);
- d.task='human';s.helper=input.press?alternate().id:null;
+ d.task='human';d.direct=false;s.helper=input.press?alternate().id:null;
  defendInput(s,d,{...input,x:-(input.x||0),z:-(input.z||0)},dt);
  return d;
 }

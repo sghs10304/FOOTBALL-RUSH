@@ -1,7 +1,8 @@
-import {FIELD,clamp} from './config.js';
+import {FIELD,BALL,clamp} from './config.js';
+import {feed} from './match.js';
 
 export function keeper(home=false){
- return {id:home?2:1,x:0,z:(home?-1:1)*(1.35-FIELD.length/2),yaw:home?Math.PI:0,vx:0,vz:0,kick:0,dive:0,reach:0,recovery:0};
+ return {id:home?2:1,x:0,z:(home?-1:1)*(1.35-FIELD.length/2),yaw:home?Math.PI:0,vx:0,vz:0,kick:0,dive:0,reach:0,recovery:0,hold:0};
 }
 export function defend(s,dt){
  if(s.course)return;
@@ -10,6 +11,7 @@ export function defend(s,dt){
 }
 function guard(s,k,dir,dt){
  k.kick=Math.max(0,k.kick-dt);
+ if(k.hold>0){carry(s,k,dir,dt);return;}
  const b=s.ball,dz=(b.z-k.z)*dir,speed=-b.vz*dir;
  const time=dz/Math.max(.01,speed);
  const incoming=speed>3&&time>=0&&time<1.6&&!b.controlled;
@@ -45,6 +47,8 @@ function guard(s,k,dir,dt){
  if(s.match)k.read=Math.sign(projected);
  const radius=s.match?.74+stretch*(repeated?1.34:1.2):.62+stretch*.88;
  if(Math.abs(dx)>radius||b.y+b.vy*t>(set?2.38-.13*stretch:s.match?2.24-.16*stretch:2.14-.45*stretch))return;
+ // Soft shots close to the body are held. Anything harder or stretched is parried.
+ if(s.match&&speed<17&&Math.abs(dx)<.5&&!stretch&&b.y<1.8){catchBall(s,k,dir);return;}
  b.vz=dir*(8+speed*.25);b.vx=(dx<0?-1:1)*4.2;b.vy=2.7;
  b.ownerId=null;b.controlled=false;b.spin=0;
  if(s.match){
@@ -53,4 +57,25 @@ function guard(s,k,dir,dt){
  if(dir>0)s.saves++;
  s.status='save';s.controlLock=.28;s.passTarget=null;s.meet=null;
  s.action=null;s.charge=0;s.modifier=null;
+}
+function catchBall(s,k,dir){
+ const m=s.match,b=s.ball;
+ m.stats[k.id].saves++;m.last=k.id;m.pass=m.assist=null;
+ if(dir>0)s.saves++;
+ k.hold=1.1;k.recovery=k.reach=k.dive=k.vx=0;
+ Object.assign(s,{counter:!!k.away,status:'save',passTarget:null,meet:null,action:null,charge:0,modifier:null,controlLock:.2,kickEvent:null});
+ b.ownerId=k.id;b.controlled=true;
+ carry(s,k,dir,0);
+}
+function carry(s,k,dir,dt){
+ const b=s.ball;
+ k.hold=Math.max(0,k.hold-dt);k.vx=0;k.yaw=dir>0?0:Math.PI;
+ Object.assign(b,{x:k.x,y:1.12,z:k.z+dir*.42,vx:0,vy:0,vz:0,spin:0,ownerId:k.id,controlled:true});
+ s.controlLock=Math.max(s.controlLock,.2);s.challengeUntil=s.tick+12;
+ if(k.hold>0)return;
+ // Throw it to the teammate with the most room.
+ const team=k.away?s.rivals:s.players,enemies=k.away?s.players:s.rivals;
+ const room=p=>Math.min(...enemies.map(e=>Math.hypot(e.x-p.x,e.z-p.z)));
+ const mate=[...team].sort((a,c)=>room(c)-room(a))[0];
+ b.y=BALL.radius;feed(s,k,mate);s.lostAt=s.tick;
 }
