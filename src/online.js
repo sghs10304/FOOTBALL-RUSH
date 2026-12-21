@@ -22,7 +22,7 @@ export function setupOnline(start,home,clear){
   $('again').disabled=false;$('again').textContent='한 경기 더　↗';
   $('practice').textContent='자유 연습';$('start-btn').disabled=false;
   for(const id of ['help','model','ai','reset'])$(id).disabled=false;
-  notice(msg);$('load-status').textContent=msg||'준비 완료 · PC / 모바일 지원';
+  $('room-status').textContent=msg;notice(msg);$('load-status').textContent=msg||'준비 완료 · PC / 모바일 지원';
   if(valid(location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search);
  }
  function connect(create,resume=false){
@@ -73,8 +73,8 @@ export function setupOnline(start,home,clear){
  function join(create){
   if(ws||$('start-btn').disabled||$('join').disabled)return;
   code=create?makeCode():$('room-code').value.trim().toUpperCase();
-  if(!valid(code)){$('load-status').textContent='영문과 숫자 8자리 방 코드를 입력하세요.';return;}
-  token=crypto.randomUUID();retries=0;
+  if(!valid(code)){$('room-status').textContent='영문과 숫자 8자리 방 코드를 입력하세요.';return;}
+  $('room-status').textContent='';token=crypto.randomUUID();retries=0;
   $('lobby').hidden=true;$('waiting').hidden=false;$('network').hidden=false;
   $('start-btn').disabled=true;$('copy-room').disabled=true;$('room-id').textContent='연결 중…';
   for(const id of ['help','model','ai','reset'])$(id).disabled=true;

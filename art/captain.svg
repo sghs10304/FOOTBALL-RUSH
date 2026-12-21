@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 470">
+<defs>
+ <linearGradient id="kit" x2=".8" y2=".6"><stop stop-color="#ffb54c"/><stop offset=".38" stop-color="#ff642f"/><stop offset=".8" stop-color="#e72d32"/><stop offset="1" stop-color="#8d123d"/></linearGradient>
+ <linearGradient id="skin" x2="1" y2=".35"><stop stop-color="#ffb169"/><stop offset=".55" stop-color="#aa503e"/><stop offset="1" stop-color="#492244"/></linearGradient>
+ <pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse"><circle r="1.2" cx="2" cy="2" fill="#161536"/></pattern>
+ <pattern id="stripe" width="11" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0V14" stroke="#ffe2aa" opacity=".33" stroke-width="3"/></pattern>
+</defs>
+<g transform="translate(6 4) rotate(-11 270 260)">
+<!-- far arm -->
+<path fill="url(#skin)" d="M391 225l38 11 35 51 28-31 4-20 17-13 17 4 11 16-4 13-21 8-2 14-34 70-22 8-74-53z"/>
+<path fill="#3a1e40" d="M411 279l47 58 28-42-6 53-22 8-76-55z"/>
+<!-- neck and profile -->
+<path fill="url(#skin)" d="M201 155l-4-31-20-44 23-44 76-8 31 40-5 65 20 27-70 45z"/>
+<path fill="#44203b" d="M205 111l57-46 33 39-15 32 22 25-63 13-32-10z"/>
+<path fill="#ff9961" d="M191 48l46-21 35 58-19 46-28 17-33-4-2-12-7-5 4-8-6-5 1-9-14-6 15-23z"/>
+<path fill="#bd573e" d="M203 66l-2 23 12 6 27-15-5 27-20 22-22 15 33 4 34-22 5-63z"/>
+<path fill="#6d3040" d="M182 106l9-5 8 2-10 3zm2 13l20-2-12 6-5-1zm5 10l12-3-9 6zM180 75l22-6 12 9-22-2-8 6z"/>
+<path fill="#191930" d="M183 83l17-2 7 3-17 3z"/>
+<path fill="#fff3bb" d="M181 82l-9 16 15-6zM192 48l12-6-13 26-7 4z"/>
+<path fill="#191931" d="M190 50l-6-11 7 1-3-10 9 1 4-11 10 2 8-11 9 4 8-10 12 5 12-5 9 7 9-2 9 10 9 1 4 12 11 7-2 10 7 12-6 37-8 29-27-5-25-21-11-22-19-10-1-20-20-3z"/>
+<path fill="#37304a" d="M195 38l36-19 26-3 32 11-42-2-25 11 33-1-28 8zM264 101l20-41 24-6-13 23-2 28z"/>
+<path fill="url(#skin)" d="M224 93q4-25 21-14 10 6-2 26l-13 7z"/>
+<path fill="#672a39" d="M231 95q2-16 11-10l-5 13-5 2z"/>
+<!-- jersey -->
+<path fill="url(#kit)" d="M209 145l25 12 71-23 73 26 24 19 29 53-43 48-6 40 38 79 28 83-229 46-11-125-49-78-39-47 2-61 26-39z"/>
+<path fill="#ffb359" d="M128 202l19-26 60-34 24 14-55 21-26 26z"/>
+<path fill="#991432" d="M193 151l11-13 33 12 65-28 19 13-81 31z"/>
+<path fill="#151833" d="M196 143l9-10 32 10 65-27 12 10-75 31z"/>
+<path fill="#ffead3" d="M205 135l31 12 68-28 3 4-69 28z"/>
+<path fill="url(#stripe)" d="M312 144l67 21 33 58-50 1zM182 198l37-20-5 79-31 37z"/>
+<path fill="#941539" d="M334 150l44 10 28 22 43 60-74 43-20-71z"/>
+<path fill="#fa502c" d="M345 156l33 4 28 22 29 44-32-18-17 18z"/>
+<path fill="#171934" d="M372 268l68-39 11 16-72 42z"/>
+<path fill="#6c1538" d="M366 251l16 61 35 80-52-61 18 46-43-32 16 38-45-22 38-13-10-26zM179 199l41 93-25 27 39 52 45 12-53-2 22 46-32-17-63-97z"/>
+<path fill="#ff843d" d="M205 183l77-6-67 14 15 47zm19 165l85 28-47-1zM227 399l122 32-90-3 110 36-137-15z"/>
+<path fill="url(#dot)" opacity=".45" d="M346 196l26 123 52 114-72-41zM205 346l76 61-52 3z"/>
+<g transform="translate(216 206) rotate(-7)" fill="#fff1cf">
+ <text x="60" y="0" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="22" letter-spacing="4">RUSH</text>
+ <path d="M0 22l26-10h15v124H14V43L0 48zM70 12h45l14 14v95l-14 15H70l-15-15V26zm13 24v76h19V36z" fill-rule="evenodd"/>
+</g>
+<!-- near arm and captain band -->
+<path fill="url(#skin)" d="M133 243l64 34-22 61-30 49-62 30-88 8-1-34 106-54z"/>
+<path fill="#582641" d="M124 328l51-22-2 37-28 44-62 30-87 9 103-37 43-36-53 13z"/>
+<path fill="#ffc079" d="M15 390l85-53 23-54 25 21-40 45z"/>
+<path fill="url(#kit)" d="M103 256l27-59q21-34 57-12 29 27 27 81l-17 64-103-43z"/>
+<path fill="#ffb152" d="M108 249l22-52q16-24 36-20l-23 18-21 59z"/>
+<path fill="#ac1d3b" d="M145 250l44-48-9 44 26-19-7 64z"/>
+<path fill="#1c1933" d="M110 230l98 36-8 34-104-38zM99 279l101 39-6 15-102-42z"/>
+<path fill="#a4ffdb" d="M108 233l98 36-6 26-102-37z"/>
+<text transform="translate(141 266) rotate(20)" fill="#131a33" font-family="Arial,sans-serif" font-weight="900" font-size="23">C</text>
+<path fill="#221934" d="M217 455l192-31 59 83-240 21z"/>
+</g></svg>

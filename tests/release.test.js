@@ -13,3 +13,15 @@ test('entry, CSS and all transitive game modules use the same cache version',()=
  assert(html.includes('src="'+imports['./src/main.js']+'"'));
  assert(html.includes('href="./styles.css?v='+version+'"'));
 });
+
+test('home exposes the four playable tiles and disables all upcoming modes',()=>{
+ const html=readFileSync('index.html','utf8');
+ for(const id of ['start-btn','friendly','free','trial'])assert.equal(html.split('id="'+id+'"').length,2);
+ const soon=html.split('<div class="soon"')[1].split('</div>')[0];
+ const buttons=[...soon.matchAll(/<button([^>]*)>(.*?)<\/button>/g)];
+ assert.equal(buttons.length,4);
+ for(const [,attrs,label] of buttons){
+  assert.match(attrs,/\bdisabled\b/);assert.match(label,/준비 중/);
+ }
+ assert.match(readFileSync('art/captain.svg','utf8'),/<svg/);
+});

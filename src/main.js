@@ -12,8 +12,8 @@ const ui={score:$('score'),attempts:$('attempts'),time:$('time'),stamina:$('stam
 const sound=kickAudio(),passKey=document.querySelector('[data-control=pass]');
 let inspecting=false;
 function toggleStudio(){
- if(!view||online.busy)return;
- inspecting=!inspecting;controls.clear();
+ if(!view||online.busy||$('guide').open||!$('room-panel').hidden)return;
+ inspecting=!inspecting;controls.clear();$('home').hidden=inspecting||!active;
  $('studio').hidden=!inspecting;
  $('pitch').classList.toggle('inspecting',inspecting);
  $('help').disabled=inspecting;
@@ -92,13 +92,13 @@ function newGame(match,course=false){
  canvas.focus();$('report').hidden=true;
 }
 const online=setupOnline(start,()=>{
- active=false;newGame(true);$('intro').classList.remove('hidden');
- $('start-btn').textContent='AI 경기 시작 →';
+ showMenu();
+ $('start-label').textContent='AI 경기 시작 →';
 },controls.clear);
 $('again').onclick=()=>state.duel?online.again():newGame(true);
 $('practice').onclick=()=>state.duel?online.leave():newGame(false);
 function update(dt){
- if(!active||inspecting)return;
+ if(!active||inspecting||$('guide').open)return;
  const input=controls.read(activePlayer(state).yaw);
  if(!online.busy){
  if(input.toggleAI)return newGame(!state.match);
@@ -115,11 +115,42 @@ function update(dt){
  if(state.score+state.awayScore>score)sound.cheer();
  sound.play(state.kickEvent);
 }
-function render(dt){if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
+function render(dt){if(!active&&!inspecting)return;if(inspecting)return view.preview();view?.render(state,controls.yaw,dt,controls.closeView);hud();}
 function loop(t){requestAnimationFrame(loop);const dt=last?Math.min(.1,(t-last)/1000):STEP;last=t;if(!manual){acc+=dt;while(acc>=STEP){update(STEP);acc-=STEP;}render(dt);}
  frameCount++;statTime+=dt;if(statTime>=1){fps=Math.round(frameCount/statTime);frameCount=0;statTime=0;ui.fps.textContent=fps+' FPS';const stats=view?.stats();ui.draws.textContent=stats?stats.calls+' DRAW':'— DRAW';}}
 window.render_game_to_text=()=>JSON.stringify({...snapshot(state),mode:active?state.match?'match':'training':'menu',cameraYaw:controls.yaw,graphics:view?.stats()||null});
 window.advanceTime=ms=>{manual=true;for(let i=0;i<Math.max(1,Math.round(ms*60/1000));i++)update(STEP);render(STEP);};
-function start(){if(!view)return;sound.enable();active=true;manual=false;acc=0;$('intro').classList.add('hidden');$('start-btn').blur();canvas.focus();}
-$('start-btn').addEventListener('click',start);$('help').addEventListener('click',()=>{active=false;controls.clear();$('keys').open=true;$('start-btn').textContent='계속하기 →';$('intro').classList.remove('hidden');});$('reset').addEventListener('click',()=>{controls.reset();$('reset').blur();});$('quality').addEventListener('change',e=>{view?.quality(e.target.value);e.target.blur();});
-(async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);if(location.hash==='#model')toggleStudio();$('start-btn').disabled=false;$('start-btn').textContent='AI 경기 시작 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();
+function start(){if(!view)return;controls.clear();document.querySelector('.hub').inert=false;$('room-panel').hidden=true;$('home').hidden=online.busy;sound.enable();active=true;manual=false;acc=0;$('intro').classList.add('hidden');$('start-btn').blur();canvas.focus();}
+const tiles=['start-btn','friendly','free','trial'].map($);
+function showMenu(){
+ active=false;controls.clear();$('guide').close();$('room-panel').hidden=true;
+ $('intro').classList.remove('hidden');$('home').hidden=true;
+ $('report').hidden=true;$('goal-banner').classList.remove('show');
+ $('start-btn').focus();
+}
+function room(open){
+ if(online.busy){online.leave();return;}
+ $('room-panel').hidden=!open;
+ document.querySelector('.hub').inert=open;
+ (open?$('room-code'):$('friendly')).focus();
+}
+$('home').onclick=showMenu;
+$('friendly').onclick=()=>room(true);
+$('room-back').onclick=()=>room(false);
+$('start-btn').onclick=()=>{newGame(true);start();};
+$('free').onclick=()=>{newGame(false);start();};
+$('trial').onclick=()=>{newGame(false,true);start();};
+$('help').onclick=()=>{controls.clear();$('guide').showModal();};
+$('guide-back').onclick=()=>$('guide').close();
+$('guide').onclose=()=>{controls.clear();if(active)canvas.focus();};
+window.addEventListener('keydown',e=>{
+ if(active||inspecting||$('guide').open||!view)return;
+ if(!$('room-panel').hidden){if(e.key==='Escape')room(false);return;}
+ const i=tiles.indexOf(document.activeElement);
+ const offsets={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1};
+ if(offsets[e.key]){
+  e.preventDefault();tiles[i<0?0:(i+offsets[e.key]+tiles.length)%tiles.length].focus();
+ }else if(e.key==='Enter'&&document.activeElement===document.body)$('start-btn').click();
+});
+$('reset').addEventListener('click',()=>{controls.reset();$('reset').blur();});$('quality').addEventListener('change',e=>{view?.quality(e.target.value);e.target.blur();});
+(async()=>{try{const {createRenderer}=await import('./view/renderer.js');view=createRenderer(canvas);render(STEP);if(location.hash==='#model')toggleStudio();tiles.forEach(tile=>tile.disabled=false);if($('room-code').value)room(true);$('start-label').textContent='AI 경기 시작 →';$('load-status').textContent='준비 완료 · PC / 모바일 지원';requestAnimationFrame(loop);}catch(error){$('load-status').textContent='3D 엔진을 불러오지 못했어요. WebGL 2 지원 및 인터넷 연결을 확인한 뒤 새로고침하세요.';console.error(error);}})();
