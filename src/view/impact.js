@@ -56,5 +56,12 @@ export function kickAudio(){
    note.connect(gain).connect(audio.destination);note.start(t);note.stop(end);
   }
  }
- return {enable,play,cheer,whistle};
+ function select(){
+  enable();if(!audio)return;
+  const t=audio.currentTime,n=audio.createOscillator(),gain=audio.createGain();
+  n.frequency.setValueAtTime(620,t);n.frequency.exponentialRampToValueAtTime(940,t+.06);
+  gain.gain.setValueAtTime(.025,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.095);
+  n.connect(gain).connect(audio.destination);n.start(t);n.stop(t+.1);
+ }
+ return {enable,play,cheer,whistle,select};
 }

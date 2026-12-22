@@ -1,0 +1,114 @@
+#club-editor{
+ --ice:#83f7d8;--line:#ffffff21;--sub:#acb9d4;
+ width:min(1060px,96vw);max-width:none;height:min(720px,94dvh);max-height:none;
+ padding:0;background:linear-gradient(121deg,#121d37,#141932 72%);
+ color:#f2f7ff;border:1px solid #7183aa60;border-top:4px solid var(--ice);border-radius:14px;
+ box-shadow:0 36px 96px #0008;font:500 14px/1.45 system-ui,sans-serif;
+ text-align:left;overflow:hidden;letter-spacing:0
+}
+#club-editor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#club-editor::backdrop{background:#050817cf}
+#club-editor :is(h2,h3,p,section,button,input,select){margin:0}
+#club-editor h2{font:bold italic 24px/1.4 system-ui;letter-spacing:-.04em}
+#club-editor small{font:bold 10px system-ui;color:var(--ice);letter-spacing:.1em}
+#club-editor h3{display:flex;justify-content:space-between;align-items:center;font-size:15px;line-height:1.3}
+#club-editor p{color:var(--sub);font-size:13px;line-height:1.6}
+#club-editor :is(.ce-header,.ce-bottom,.ce-row,.ce-history,nav){display:flex;align-items:center;gap:6px}
+#club-editor :is(.ce-header,.ce-bottom){padding:14px 22px;gap:14px;justify-content:space-between}
+#club-editor .ce-header{border-bottom:1px solid var(--line)}
+#club-editor .ce-bottom{border-top:1px solid var(--line)}
+#club-editor [role=status]{flex:1;color:#ffd59a;font-size:12px;overflow-wrap:anywhere}
+#club-editor :is(button,input,select){
+ border-radius:6px;border:1px solid var(--line);background:#212d4a;
+ font:inherit;color:inherit;cursor:pointer;min-width:0;min-height:36px;padding:8px 12px;line-height:1.25
+}
+#club-editor button{font-weight:750;white-space:nowrap;transition:background-color .16s,transform .16s}
+#club-editor button:hover:enabled{background:#354568}
+#club-editor button:disabled{opacity:.36;cursor:default}
+#club-editor button:active:enabled{transform:scale(.96)}
+#club-editor .ce-history button{font-size:20px;padding:4px 10px}
+#club-editor :is([aria-pressed=true],.ce-link){background:#173d48;border-color:#64e5c68c;color:var(--ice)}
+#club-editor .ce-bottom [data-do=save]{background:var(--ice);color:#0a2431;font-weight:900}
+#club-editor .ce-bottom [data-do=save]:hover{background:#b4ffeb}
+#club-editor .ce-bottom [data-do=reset]{border-color:transparent;background:transparent;padding-left:0;color:var(--sub)}
+#club-editor .ce-content{display:grid;grid-template-columns:1.14fr 1fr;min-height:0;overflow:hidden}
+#club-editor .ce-content section{padding:24px;overflow:auto;scrollbar-color:#536080 transparent;display:flex;flex-direction:column;gap:16px;min-width:0}
+#club-editor .ce-content section>*{flex-shrink:0}
+#club-editor .ce-content section label{display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:13px;font-weight:650;position:relative}
+#club-editor input[type=text]{cursor:text;background:#09122b;font-size:16px;padding:12px}
+#club-editor label small{font-size:11px;position:absolute;top:0;right:0;color:var(--sub)}
+#club-editor label input[data-property=abbr]{text-transform:uppercase}
+#club-editor .ce-stage{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 42%,#317a8a72,transparent 61%),repeating-linear-gradient(127deg,#80e9ff09 0 1px,transparent 1px 28px),#0a132a;
+ box-shadow:inset 0 0 0 1px var(--line);gap:14px;min-width:0;min-height:0;
+ text-align:center;overflow:hidden;padding:14px;container-type:size
+}
+#club-editor .ce-stage span{color:#b7dae3;font:bold 12px system-ui;line-height:1.35}
+#club-editor .ce-title{font-size:clamp(18px,5.8cqw,32px);font-weight:900;font-style:italic;line-height:1.2;overflow-wrap:anywhere}
+#club-editor .ce-badge{width:min(54%,44cqh);aspect-ratio:1;filter:drop-shadow(0 12px 19px #04081c88)}
+#club-editor .ce-orbit{width:100%;flex:1;min-height:0}
+#club-editor .ce-row button{flex:1}
+#club-editor .ce-dyes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#club-editor .ce-content .ce-ink{background:#0b1632;border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;cursor:pointer}
+#club-editor .ce-ink input{padding:0;min-height:30px;background:none;border:0;width:52px;height:30px}
+#club-editor input::-webkit-color-swatch-wrapper{padding:0}
+#club-editor input::-webkit-color-swatch{border-radius:4px;border:1px solid #fff5}
+#club-editor[data-tab=crest] .ce-content{grid-template-columns:28% 1fr 29%}
+#club-editor[data-tab=crest] .ce-stage{order:2}
+#club-editor[data-tab=crest] section{gap:13px;padding:18px}
+#club-editor .ce-material{order:1}
+#club-editor .ce-material .ce-ink:last-child{grid-column:1/-1}
+#club-editor .ce-properties{order:3}
+#club-editor .ce-properties button{font-size:12px;padding:6px}
+#club-editor .ce-canvas{width:min(95%,83cqh);aspect-ratio:1;touch-action:none;user-select:none;cursor:grab}
+#club-editor .ce-canvas>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 17px 20px #080e2477)}
+#club-editor .ce-canvas:active{cursor:grabbing}
+#club-editor .ce-icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#club-editor .ce-icons button{display:grid;place-items:center;aspect-ratio:1;padding:5px;min-height:0}
+#club-editor .ce-icons svg{width:100%;height:100%;fill:currentColor}
+#club-editor .ce-content .ce-slide{display:grid;grid-template-columns:32px minmax(0,1fr) 28px;align-items:center}
+#club-editor .ce-slide input{width:100%;padding:0;min-height:24px;accent-color:var(--ice)}
+#club-editor output{color:var(--ice);text-align:right;font-variant-numeric:tabular-nums}
+#club-editor .ce-list{display:flex;flex-direction:column;gap:5px;max-height:154px;overflow:auto;margin-top:12px}
+#club-editor .ce-list button{display:flex;align-items:center;gap:9px;min-height:34px;white-space:normal;overflow-wrap:anywhere}
+#club-editor .ce-list button span{display:block;width:17px;height:17px;border-radius:4px;border:1px solid #fff6;flex-shrink:0}
+@media(max-width:910px){
+ #club-editor[data-tab=crest] .ce-content{grid-template-columns:1fr 1fr;grid-template-rows:40% 60%}
+ #club-editor[data-tab=crest] .ce-stage{order:0;grid-column:1/-1;gap:5px;padding:6px}
+ #club-editor[data-tab=crest] .ce-canvas{width:min(95%,calc(100cqh - 24px))}
+ #club-editor[data-tab=crest] section{padding:12px;gap:10px}
+ #club-editor .ce-material .ce-ink{flex-direction:column}
+}
+@media(max-width:620px){
+ #club-editor{width:100vw;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);border-radius:0}
+ #club-editor :is(.ce-header,.ce-bottom){padding:10px;gap:6px}
+ #club-editor :is(.ce-header,.ce-bottom,.ce-row) button{padding:7px 8px;font-size:12px}
+ #club-editor .ce-header>div:first-child{display:none}
+ #club-editor .ce-content{grid-template-columns:1fr;grid-template-rows:36% 64%}
+ #club-editor .ce-stage{padding:7px;gap:6px}
+ #club-editor .ce-title{font-size:18px}
+ #club-editor .ce-content section{padding:16px;gap:10px}
+ #club-editor .ce-content .ce-ink{padding:6px}
+ #club-editor .ce-properties .ce-row{display:grid;grid-template-columns:repeat(2,1fr)}
+ #club-editor .ce-properties .ce-row button{padding:4px}
+ #club-editor .ce-icons{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #club-editor .ce-list{max-height:105px}
+ #club-editor .ce-properties .ce-slide{grid-template-columns:26px minmax(0,1fr) 24px}
+ #club-editor .ce-content section label{font-size:12px}
+ #club-editor .ce-properties h3{font-size:13px}
+}
+@media(max-height:460px) and (min-width:621px){
+ #club-editor{height:100dvh;width:100vw}
+ #club-editor .ce-header>div:first-child{display:none}
+ #club-editor :is(.ce-header,.ce-bottom){padding:4px 12px}
+ #club-editor[data-tab=crest] .ce-content{grid-template-columns:30% 1fr 31%;grid-template-rows:1fr}
+ #club-editor[data-tab=crest] .ce-stage{order:2;grid-column:auto}
+ #club-editor .ce-properties .ce-row{display:grid;grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #club-editor[open]{animation:ce-enter .25s ease-out}
+ #club-editor .ce-badge{animation:ce-badge .5s ease-out}
+ @keyframes ce-enter{from{opacity:0;transform:translateY(10px) scale(.98)}}
+ @keyframes ce-badge{from{transform:scale(.75) rotate(-10deg);opacity:0}}
+}

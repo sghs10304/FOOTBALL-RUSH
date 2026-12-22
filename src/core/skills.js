@@ -54,6 +54,7 @@ export function skillMove(s,p,input,dt,move){
  const b=s.ball;
  p.cooldown=Math.max(0,(p.cooldown||0)-dt);
  const shield=p.shield;
+ if(!shield||!input.shield)p.strain=0;
  p.shield=false;
  if(s.action||input.action||s.controlLock||p.scoop>0||b.ownerId!==p.id||b.y>.47){
   p.trick=null;return false;
@@ -89,9 +90,15 @@ export function skillMove(s,p,input,dt,move){
   const face=shield?p.yaw:Math.atan2(b.x-p.x,b.z-p.z);
   move(p,x*.48,z*.48,false,dt,true);
   const k=s.course?null:[s.keeper,...s.rivals].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
-  const away=k&&Math.hypot(k.x-p.x,k.z-p.z)<4?Math.atan2(p.x-k.x,p.z-k.z):face;
-  p.yaw=face+clamp(Math.atan2(Math.sin(away-face),Math.cos(away-face)),-.13,.13);
-  angle=p.yaw;lead=.54;
+  const distance=k?Math.hypot(k.x-p.x,k.z-p.z):Infinity;
+  const balance=stat(p,'balance')+stat(p,'strength');
+  const load=distance<1.45?(1+(stat(k,'strength')-balance*.5)*.009)/2.15:-.85;
+  p.strain=clamp((p.strain||0)+dt*load,0,1);
+  const rate=dt*(2.55-2.25*p.strain);
+  const away=distance<4?Math.atan2(p.x-k.x,p.z-k.z):face;
+  p.yaw=face+clamp(Math.atan2(Math.sin(away-face),Math.cos(away-face)),-rate,rate);
+  // Under prolonged pressure the ball rolls across the body towards the outside foot.
+  angle=p.yaw+(p.foot||1)*1.64*p.strain**3;lead=.54+.1*p.strain;
  }
  // Guide the ball with short impulses, without changing its position.
  if(!p.touch||p.touch>.09){

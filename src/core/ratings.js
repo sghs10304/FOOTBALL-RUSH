@@ -1,3 +1,4 @@
+import {additions} from '../players.js';
 import {clamp} from './config.js';
 export const groups={
  PAC:'acceleration speed',SHO:'finishing power longShot curve volley penalty',
@@ -17,17 +18,19 @@ const rows={
  11:[88,74,89,84,69,79,-1,4,3,{cross:97,endurance:92}],
  1:[62,30,71,61,62,81,1,3,1,{}]
 };
+const roles={7:'ST',31:'ST',10:'FW',4:'DF',34:'CM',1:'GK'};
+for(const p of additions){rows[p.id]=p.stats;roles[p.id]=p.role;}
 const weights={ST:[20,40,7,18,0,15],FW:[16,40,9,20,0,15],DF:[10,0,10,5,47,28],CM:[10,10,28,22,15,15],wide:[24,21,22,28,0,5]};
 export const profiles={};
 for(const [id,row] of Object.entries(rows)){
  const [,,,,,,foot,weak,stars,overrides]=row,attributes={},summary={};
- const role=({7:'ST',31:'ST',10:'FW',4:'DF',34:'CM'})[id]||'wide';
+ const role=roles[id]||'wide';
  Object.entries(groups).forEach(([key,fields],i)=>{
   const names=fields.split(' ');
-  names.forEach((k,j)=>attributes[k]=overrides[k]??clamp((i===6?(id==='1'?86:15):row[i])+[1,-1,2,0,-2,0][j],1,99));
+  names.forEach((k,j)=>attributes[k]=overrides[k]??clamp((i===6?(role==='GK'?86:15):row[i])+[1,-1,2,0,-2,0][j],1,99));
   summary[key]=Math.round(names.reduce((a,k)=>a+attributes[k],0)/names.length);
  });
- const rating=id==='1'?summary.GK:Math.round(weights[role].reduce((v,w,i)=>v+w*Object.values(summary)[i],0)/100);
+ const rating=role==='GK'?summary.GK:Math.round(weights[role].reduce((v,w,i)=>v+w*Object.values(summary)[i],0)/100);
  profiles[id]={attributes,summary,foot,weak,stars,rating,animation:attributes.agility>=90?'quick':attributes.strength>=90?'power':'balanced'};
 }
 for(const [id,base] of [[2,1],[17,7],[21,10],[22,11],[24,4]])profiles[id]=profiles[base];

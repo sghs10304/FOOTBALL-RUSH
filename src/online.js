@@ -1,3 +1,7 @@
+import {credential,beginOnline,onlineSaved} from './account.js';
+import {readTeams} from './teams.js';
+import {validateCrest} from './core/club.js';
+import {crestURL} from './editor.js';
 import {loadShape,loadSquad} from './squad.js';
 import {timeline} from './smoothing.js';
 import {unpackFrame} from './core/wire.js';
@@ -12,11 +16,12 @@ const valid=code=>/^[A-Z2-9]{8}$/.test(code);
 
 export function setupOnline(start,home,clear){
  let ws,code,side,token,live=false,paused=false,ping=null,retries=0,heartbeat,timeout,retry;
+ let clubs,matchId;
  let frame,buffer=timeline(),lastKeys,pressedAt,action;
  const notice=t=>{if($('net-status').textContent!==t)$('net-status').textContent=t;};
  const send=obj=>{if(ws?.readyState===1)ws.send(JSON.stringify(obj));};
  function leave(msg=''){
-  send({type:'leave'});ws?.close();ws=null;side=undefined;
+  send({type:'leave'});ws?.close();ws=null;side=undefined;clubs=matchId=undefined;
   clearInterval(heartbeat);clearTimeout(timeout);clearTimeout(retry);
   if(live)home();
   live=paused=false;frame=action=null;clear();
@@ -32,10 +37,15 @@ export function setupOnline(start,home,clear){
   const sock=ws=new WebSocket(endpoint+code);
   clearTimeout(timeout);clearInterval(heartbeat);
   timeout=setTimeout(()=>sock.close(),resume?8000:28000);
-  ping=null;sock.onopen=()=>send({type:'join',presentation:1,squad:loadSquad(),shape:loadShape(),token,create,resume,public:create&&$('public-room').checked});
+  ping=null;sock.onopen=()=>send({type:'join',session:credential()||undefined,presentation:1,squad:loadSquad(),shape:loadShape(),token,create,resume,public:create&&$('public-room').checked});
   sock.onmessage=e=>{
    if(ws!==sock)return;
    const msg=JSON.parse(e.data);
+   if(msg.clubs){
+    clubs=readTeams(msg.clubs);matchId=msg.matchId;
+    beginOnline(matchId,msg.ranked);return;
+   }
+   if(msg.saved!=null){onlineSaved(msg);return;}
    if(msg.ended){leave('방이 종료됐어요.');return;}
    if(msg.side!=null){
     clearTimeout(timeout);side=msg.side;retries=0;
@@ -51,7 +61,7 @@ export function setupOnline(start,home,clear){
    const s=unpackFrame(msg.state);
    if(side)reverseField(s);
    [s.attempts,s.passes]=msg.totals[side];
-   s.guest=!!side;
+   s.guest=!!side;s.clubs=clubs??=readTeams();s.matchId=matchId;
    if(s.counter){s.action=null;s.charge=0;}
    if(!live||paused||s.tick<frame.tick){
     clear();lastKeys=null;buffer=timeline();action=null;
@@ -62,12 +72,12 @@ export function setupOnline(start,home,clear){
    paused=false;frame=s;buffer.push(s,performance.now());
    if(s.match.phase==='finished')$('network').hidden=true;
    else $('network').hidden=false;
-   notice((side?'CITY · 레드':'RUSH · 민트')+(ping==null?' · 연결됨':(' · '+ping+' ms'+(ping>180?' · 불안정':''))));
+   notice(clubs[side].abbr+(ping==null?' · 연결됨':(' · '+ping+' ms'+(ping>180?' · 불안정':''))));
   };
   sock.onclose=e=>{
    if(ws!==sock)return;
    clearInterval(heartbeat);clearTimeout(timeout);
-   if([4001,4002,4003,4004].includes(e.code))return leave(({4001:'방이 없거나 만료됐어요. 코드를 확인하세요.',4002:'이미 두 명이 있는 방이에요.',4003:'다른 창에서 접속했어요.',4004:'방이 종료됐어요.'})[e.code]);
+   if([4001,4002,4003,4004,4006].includes(e.code))return leave(({4001:'방이 없거나 만료됐어요. 코드를 확인하세요.',4002:'이미 두 명이 있는 방이에요.',4003:'다른 창에서 접속했어요.',4004:'방이 종료됐어요.',4006:'세션 만료 또는 중복 참가예요. 구단에서 재연결해 주세요.'})[e.code]);
    if(side==null||++retries>5)return leave('서버에 연결하지 못했어요. 네트워크를 확인하세요.');
    paused=true;clear();notice('다시 연결하는 중…');
    retry=setTimeout(()=>connect(false,true),1000*retries);
@@ -97,10 +107,14 @@ export function setupOnline(start,home,clear){
    if(control!==request||ws)return;
    const focus=document.activeElement?.dataset.room;
    ul.replaceChildren();
-   for(const {code:id} of rows){
+   for(const {code:id,club} of rows){
     if(!valid(id))continue;
     const li=document.createElement('li'),btn=document.createElement('button');
     btn.dataset.room=id;btn.textContent=id+'　 ·　 1 / 2　　참가 →';
+    if(club)try{
+     const badge=new Image();badge.src=crestURL(validateCrest(club.crest));badge.className='club-emblem';
+     btn.prepend(badge,document.createTextNode(club.name+'　'));
+    }catch{}
     btn.onclick=()=>{$('room-code').value=id;join(false);};
     li.append(btn);ul.append(li);
     if(focus===id)btn.focus({preventScroll:true});

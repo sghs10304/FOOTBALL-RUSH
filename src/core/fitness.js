@@ -20,9 +20,9 @@ export function exert(p,speed,top,dt,cut,start){
  const ratio=clamp(speed/top,0,1.12);
  // Below a sprint, replenish even while tracking back or close dribbling.
  const work=clamp((ratio-.64)/.36,0,1);
- const rate=7.3*ratio**2.25*work;
+ const rate=6.35*ratio**2.25*work;
  if(rate)spend(p,rate*dt);
- if(ratio<.78)recover(p,dt,Math.min(1,(.78-ratio)/.12)*(23-12*Math.min(1,ratio/.6)));
+ if(ratio<.78)recover(p,dt,Math.min(1,(.78-ratio)/.12)*(25-11*Math.min(1,ratio/.6)));
  if(start)spend(p,.6);
  if(cut)spend(p,.7);
 }

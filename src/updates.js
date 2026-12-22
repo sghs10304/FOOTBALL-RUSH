@@ -11,7 +11,7 @@ export function monitorUpdates(safe){
  function show(){
   if(!latest||latest.version===dismissed||dialog.open||document.hidden||!safe())return;
   el('release-id').textContent='V'+latest.version+'　 /　 GAME UPDATE';
-  el('release-notes').replaceChildren(...latest.notes.slice(0,3).map(note=>{
+  el('release-notes').replaceChildren(...latest.notes.slice(0,5).map(note=>{
    const li=document.createElement('li');li.textContent=note;return li;
   }));
   dialog.showModal();

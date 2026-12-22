@@ -1,8 +1,8 @@
 import {fatigue} from './fitness.js';
-import {challenge} from './rules.js';
+import {challenge,canReachBall} from './rules.js';
 import {stat} from './ratings.js';
 import {move,contact} from './movement.js';
-import {chase,possess,separate,strayPass} from './opposition.js';
+import {chase,possess,separate,screen,strayPass} from './opposition.js';
 import {feed,touch,restart} from './match.js';
 import {clamp} from './config.js';
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -96,6 +96,13 @@ function defendShape(s,team,enemies,active,dt){
    }
    if(q.stun>s.tick){move(q,Math.sign(q.vx||1)*.45,0,false,dt);continue;}
    x=b.x+b.vx*.17;z=b.z+b.vz*.17+dir*.36;
+   if(carrier?.shield&&gap(q,carrier)<2.3){
+    // Step around the carrier rather than pushing directly through their spine.
+    const side=q.x>=carrier.x?1:-1;
+    const offset=.89*screen(carrier,q,b);
+    x+=side*offset*Math.abs(Math.cos(carrier.yaw));
+    z+=side*offset*Math.sin(carrier.yaw);
+   }
    if(s.tick<s.match.openUntil&&!s.counter)z=Math.min(-5,z-2.5);
   }else if(q===anchor){
    q.task='cover';x=b.x*.65+(q.baseX||0)*.4;z=dir*clamp(dir*b.z+6,6,24.6);
@@ -128,14 +135,19 @@ export function tactics(s,p,dt,defender){
  }
  if(defender)p=defender;
  defendShape(s,defense,offense,defender||(s.counter?p:null),dt);
+ // Resolve contacts before separation and before a tackle can change owner.
+ // A player may foul an off-ball runner or make contact after winning the ball.
+ for(const q of defense){
+  if(q.challenge||q.afterUntil>=s.tick||q.sprinting||q.contain){
+   for(const v of offense)if(challenge(s,q,v))return;
+  }else if(carrier&&b.ownerId===carrier.id&&challenge(s,q,carrier))return;
+ }
+ for(const q of offense)if(q.afterUntil>=s.tick){
+  for(const v of defense)if(challenge(s,q,v))return;
+ }
  for(const a of s.players)for(const r of s.rivals)separate(a,r);
  for(const group of [s.players,s.rivals])for(let i=1;i<group.length;i++)
   for(let j=0;j<i;j++)separate(group[i],group[j]);
- if(carrier&&b.ownerId===carrier.id){
-  for(const q of defense){
-   if(challenge(s,q,carrier))return;
-  }
- }
  if(b.y>.62)return;
  if(s.counter&&b.ownerId===null&&s.controlLock<=0&&Math.hypot(b.vx,b.vz)<19){
   const q=closest(s.rivals,b);
@@ -155,6 +167,7 @@ export function tactics(s,p,dt,defender){
   if(q.wallPose||q.stun>s.tick||q.down>0)continue;
   const d=gap(q,b);
   let reach=q===p?q.jockey?.82:.49:q.id===s.helper?.98:.78;
+  if(q.challenge&&!canReachBall(s,q))continue;
   if(q===p&&p.challenge){
    const toward=(b.x-p.x)*Math.sin(p.lunge)+(b.z-p.z)*Math.cos(p.lunge);
    if(toward<-.2&&d>.55)continue;
@@ -163,7 +176,11 @@ export function tactics(s,p,dt,defender){
     carrier.vx+=(carrier.x-p.x)*1.6;carrier.vz+=(carrier.z-p.z)*1.6;
    }
   }
-  if(carrier?.shield&&gap(q,carrier)<d)reach*=.42;
+  if(carrier?.shield){
+   const cover=screen(carrier,q,b);
+   if(q.contain||q.task==='press')reach=Math.max(.94,reach);
+   reach=reach*(1-.35*cover)+.26*(carrier.strain||0);
+  }
   if(carrier?.trick)reach*=.58;
   const key=q.challenge==='stand'?'stand':q.challenge==='slide'?'slide':carrier?'mark':'intercept';
   reach*=1+(stat(q,key)-75)*.004-.045*fatigue(q);

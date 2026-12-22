@@ -8,6 +8,10 @@ import {card,cards} from "./cards.js";
 import {lineup,roster} from './core/roster.js';
 const key='rush.lineup';
 let temporary;
+export function setSquad(ids,shape){
+ temporary=lineup(ids);saved=shapeKey(shape);
+ try{localStorage.setItem(key,JSON.stringify(temporary));localStorage.setItem('rush.shape',saved);}catch{}
+}
 export function loadSquad(){
  if(temporary)return [...temporary];
  try{return lineup(JSON.parse(localStorage.getItem(key)));}catch{return lineup();}
@@ -15,7 +19,7 @@ export function loadSquad(){
 export function setupSquad(inspect){
  const dialog=document.getElementById('squad'),find=q=>dialog.querySelector(q);
  const pitch=find('.formation'),bench=find('.bench'),search=find('input'),filter=find('.filters select'),detail=find('aside');
- const pool=Object.keys(roster).map(Number);
+ const pool=Object.keys(roster).map(Number).filter(id=>cards[id].position!=='GK');
  for(const pos of new Set(pool.flatMap(id=>[cards[id].position,...cards[id].secondary])))filter.add(new Option(pos,pos));
  const shape=find('#shape'),order=find('#order'),grid=find('.squad-grid');
  Object.keys(shapes).forEach((k,i)=>shape.add(new Option(k+' · '+['균형','안정','공격','수비','전방'][i],k)));
@@ -44,7 +48,7 @@ export function setupSquad(inspect){
   const layout=shapes[shape.value];
   roles=layout.map(r=>r[0]);
   find('#overall').textContent='TEAM OVR　'+Math.round([...ids,2].reduce((a,id)=>a+cards[id].rating,0)/5);
-  pitch.innerHTML=ids.map((id,i)=>'<button aria-pressed="'+(i===slot)+'">'+card(id,roles[i],[10,7,11,4][i])+'</button>').join('')+'<span>'+card(2,'GK',1,'고정')+'</span>';
+  pitch.innerHTML=ids.map((id,i)=>'<button aria-pressed="'+(i===slot)+'">'+card(id,roles[i],[10,7,11,4][i])+'</button>').join('')+'<span>'+card(2,'GK',1,'자동 배정')+'</span>';
   [...layout,['GK',0,26]].forEach(([,x,z],i)=>{
    const el=pitch.children[i];
    el.style.left=(50+x*3.35)+'%';el.style.top=(15+(z-6)*3.47)+'%';
@@ -104,8 +108,8 @@ export function setupSquad(inspect){
  document.getElementById('squad-btn').onclick=()=>{grid.classList.remove('expanded');reset(loadSquad(),loadShape());dialog.showModal();};
  find('.default').onclick=()=>reset(lineup());
  find('.save').onclick=()=>{
-  temporary=ids.slice();saved=shape.value;
-  try{localStorage.setItem(key,JSON.stringify(ids));localStorage.setItem('rush.shape',saved);}catch{}
+  setSquad(ids,shape.value);
+  window.dispatchEvent(new CustomEvent('squadsaved',{detail:{squad:loadSquad(),shape:loadShape()}}));
   dialog.close();
  };
  find('.cancel').onclick=()=>dialog.close();

@@ -1,8 +1,10 @@
 import {BALL,clamp} from './config.js';
 import {passPlan,shotPlan} from './kicks.js';
 import {stat} from './ratings.js';
-import {restart,trackPass} from './match.js';
-import {chase,possess} from './opposition.js';
+import {restart,trackPass,touch} from './match.js';
+import {canReachBall,challenge} from './rules.js';
+import {selectByDirection} from './duel.js';
+import {chase,possess,defendInput} from './opposition.js';
 
 export const insideBox=(x,z,away)=>Math.abs(x)<=10&&z*(away?-1:1)>=17&&Math.abs(z)<=28;
 export function canHandle(s,k){
@@ -48,16 +50,7 @@ export function keeperTurn(s,home,guest,dt){
  else if(h.time<=dt)k.yaw=k.away?0:Math.PI;
  k.mode=h.hands?'hold':'feet';follow(k,b,h.hands);
  for(const [i,q] of team.entries())chase(q,q.baseX||[-6,-11,11,5][i],side*([0,9,9,17][i]),dt);
- const nearest=enemy.reduce((a,q)=>Math.hypot(q.x-k.x,q.z-k.z)<Math.hypot(a.x-k.x,a.z-k.z)?q:a);
- for(const q of enemy){
-  const other=k.away?home:guest;
-  if((s.duel||k.away)&&q.id===(k.away?s.activeId:s.remoteId))chase(q,q.x-side*(other.x||0)*3,q.z-side*(other.z||0)*3,dt,other.sprint);
-  else if(!h.hands&&q===nearest)chase(q,k.x,k.z,dt,true);
-  else chase(q,q.x,side*Math.min(15,side*q.z),dt);
- }
- if(!h.hands&&Math.hypot(nearest.x-b.x,nearest.z-b.z)<.94){
-  s.hold=null;k.mode='return';possess(s,nearest);s.match.last=nearest.id;return;
- }
+ if(pressKeeper(s,k,enemy,k.away?home:guest,side,dt))return;
  const action=ai?(h.time>1.15?'pass':null):h.armed?keys.action:null;
  if(!action)return;
  if(action==='through'&&h.hands){
@@ -100,4 +93,50 @@ export function keeperTurn(s,home,guest,dt){
  trackPass(s,k,target);s.match.noHands=k.id;
  if(k.away)s.remoteId=target.id;else{s.activeId=target.id;s.passes++;}
  Object.assign(s,{hold:null,controlLock:.32,status:'pass',passTarget:target.id,meet:{x,z,air:!short,until:s.tick+145},cancelHeld:true,challengeUntil:s.tick+9,lostAt:s.tick});
+}
+
+// Keep the defending seat active throughout a catch, drop and carry.
+// Input axes are expressed in the defender's own attacking direction.
+function pressKeeper(s,k,enemy,input,side,dt){
+ const {ball:b,hold:h}=s,manual=s.duel||k.away;
+ const slot=k.away?'activeId':'remoteId';
+ const gap=q=>Math.hypot(q.x-b.x,q.z-b.z);
+ const nearest=except=>enemy.reduce((best,q)=>q===except?best:!best||gap(q)<gap(best)?q:best,null);
+ const x=-side*(input.x||0),z=-side*(input.z||0);
+ let active=null;
+ if(manual){
+  active=enemy.find(q=>q.id===s[slot])||nearest();
+  const down=input.passDown||input.action==='pass'||input.switch;
+  if(input.manualSwitch){
+   const id=selectByDirection(enemy,active.id,x,z);
+   active=enemy.find(q=>q.id===id)||active;
+  }else if(input.passTap||down&&!h.switchHeld)active=nearest(active)||active;
+  s[slot]=active.id;h.switchHeld=!!down;
+ }
+ const support=!manual||input.press?nearest(active):null;
+ s.helper=manual?support?.id??null:null;
+ let winner=null,best=Infinity;
+ for(const q of enemy){
+  q.onBall=false;
+  if(q===active){
+   defendInput(s,q,{...input,x,z,tackle:!h.hands&&input.tackle,slide:!h.hands&&input.slide,duel:!h.hands&&input.duel},dt);
+  }else if(q===support)chase(q,b.x,b.z,dt,true);
+  else chase(q,q.x,side*Math.min(15,side*q.z),dt);
+  const dx=q.x-k.x,dz=q.z-k.z,r=Math.hypot(dx,dz);
+  if(!h.hands&&q.challenge&&challenge(s,q,k))return true;
+  // Don't run through a keeper to win a protected ball.
+  const radius=h.hands?1.12:.63;
+  if(r<radius){
+   q.x=clamp(k.x+(r?dx/r:1)*radius,-16.55,16.55);q.z=clamp(k.z+(r?dz/r:0)*radius,-27.55,27.55);
+  }
+  if(h.hands||q.down>0||q.stun>s.tick)continue;
+  const d=gap(q),boot=q.challenge==='stand'||q.challenge==='slide';
+  if(boot&&!canReachBall(s,q))continue;
+  const reach=boot?1.74:(q.jockey||q.contain||q===support) ? .94 : .76;
+  if(d<reach&&d<best){winner=q;best=d;}
+ }
+ if(!winner)return false;
+ s.hold=null;k.mode='return';k.advanceUntil=0;k.recovery=.42;
+ possess(s,winner);touch(s,winner);s.match.stats[winner.id].tackles++;
+ return true;
 }

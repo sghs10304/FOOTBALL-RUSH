@@ -1,3 +1,5 @@
+import {uniformFor,releaseModel} from '../teams.js';
+import {createShow} from './show.js';
 import {stagePlayer} from './stoppage.js';
 import {overlay} from './overlay.js';
 import {celebration} from './celebrate.js';
@@ -17,30 +19,48 @@ export function createRenderer(canvas){
  light.shadow.camera.updateProjectionMatrix();
  light.shadow.mapSize.set(2048,2048);light.shadow.normalBias=.025;
  renderer.shadowMap.type=T.PCFShadowMap;
- const home=buildPlayer(field,2),goalie=buildPlayer(field,1),motion=matchMedia('(prefers-reduced-motion: reduce)');
- home.ring.visible=goalie.ring.visible=false;const drawAim=buildAim(scene,canvas);const drawCourse=courseMarkers(scene);const players=new Map(),ball=buildBall(field,BALL.radius);const camera=new T.PerspectiveCamera(49,1,.1,200);
+ let home,goalie,teams;
+ const show=createShow(renderer,canvas);
+ function clearModels(){
+  cut.clear();for(const m of players.values())releaseModel(m);
+  players.clear();releaseModel(home);releaseModel(goalie);home=goalie=null;teams=null;first=true;
+ }
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const drawAim=buildAim(scene,canvas);const drawCourse=courseMarkers(scene);const players=new Map(),ball=buildBall(field,BALL.radius);const camera=new T.PerspectiveCamera(49,1,.1,200);
  const cut=celebration(scene,camera);
  const followPosition=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),previousBall=new T.Vector3(0,BALL.radius,9);const look=new T.Vector3();let first=true,tracking=0,powerZoom=0;
  const ballShadow=new T.Mesh(new T.CircleGeometry(.26,16),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.28,depthWrite:false}));ballShadow.rotation.x=-Math.PI/2;scene.add(ballShadow);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
- window.addEventListener('resize',resize);resize();
+ window.addEventListener('resize',resize);
+ if(globalThis.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+ resize();
  let preview,wide=0;
  let slow=0,selected='medium',autoLow=false;
- return {preview(id){preview??=studio(renderer,canvas);preview(id);},quality(mode){selected=mode;
+ return {show,resize,clearModels,preview(id){preview??=studio(renderer,canvas);preview(id);},quality(mode){selected=mode;
  light.intensity=mode==='low'?2:mode==='high'?2.58:2.32;
  light.castShadow=renderer.shadowMap.enabled=mode==='high';
  renderer.shadowMap.needsUpdate=true;autoLow=false;slow=0;renderer.setPixelRatio(Math.min(devicePixelRatio,mode==='low'?.75:mode==='high'?1.75:1.35));resize();},render(s,yaw,dt,closeView=false){
-  if(s.duel&&selected==='medium'&&!autoLow){
+  if(selected==='medium'&&!autoLow){
    slow=Math.max(0,slow+(dt>.034?dt:-dt*.7));
-   if(slow>1.6){autoLow=true;renderer.setPixelRatio(.65);resize();}
-  }else if(!s.duel&&autoLow){autoLow=false;slow=0;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));resize();}
+   if(slow>1.6){slow=0;autoLow=true;renderer.setPixelRatio(.65);resize();}
+  }else if(autoLow){
+   slow=dt<.020?slow+dt:0;
+   if(slow>5){autoLow=false;slow=0;renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));resize();}
+  }
+  if(teams!==s.clubs||!goalie){
+   clearModels();teams=s.clubs;
+   const firstGK=(s.guest?s.keeper:s.homeKeeper)||{id:2};
+   const secondGK=(s.guest?s.homeKeeper:s.keeper)||{id:1};
+   home=buildPlayer(field,2,false,firstGK.identity,uniformFor(teams,firstGK));
+   goalie=buildPlayer(field,1,false,secondGK.identity,uniformFor(teams,secondGK));
+  }
   arena(s,selected);drawCourse(s.course);
   goalie.root.visible=goalie.shadow.visible=!!s.keeper&&!s.course;
   if(goalie.root.visible)animatePlayer(goalie,stagePlayer(goalie,s.guest?s.homeKeeper:s.keeper,s,dt,motion.matches),dt,0,s.ball);
   home.root.visible=home.shadow.visible=!!s.homeKeeper;
   if(s.homeKeeper)animatePlayer(home,stagePlayer(home,s.guest?s.keeper:s.homeKeeper,s,dt,motion.matches),dt,0,s.ball);
   for(const m of players.values())m.root.visible=m.shadow.visible=m.ring.visible=false;
-  for(const p of (s.course?s.players:s.players.concat(s.rivals))){const key=p.id+':'+(p.identity||p.id);if(!players.has(key))players.set(key,buildPlayer(field,p.id,false,p.identity));const model=players.get(key);model.root.visible=model.shadow.visible=true;animatePlayer(model,stagePlayer(model,p,s,dt,motion.matches),dt,p.id===s.activeId?s.charge:0,s.ball,s.kickEvent);model.ring.visible=!s.replay&&!s.hold&&p.id===s.activeId&&!(s.match?.restart?.kind==="goalKick"&&!s.counter);}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x+.19*b.y,.033,b.z-.19*b.y);
+  for(const p of (s.course?s.players:s.players.concat(s.rivals))){const key=p.id+':'+(p.identity||p.id);if(!players.has(key))players.set(key,buildPlayer(field,p.id,false,p.identity,uniformFor(s.clubs,p)));const model=players.get(key);model.root.visible=model.shadow.visible=true;animatePlayer(model,stagePlayer(model,p,s,dt,motion.matches),dt,p.id===s.activeId?s.charge:0,s.ball,s.kickEvent);model.ring.visible=!s.replay&&(!s.hold||s.counter)&&p.id===s.activeId&&!(s.match?.restart?.kind==="goalKick"&&!s.counter);}const b=s.ball;ball.position.set(b.x,b.y,b.z);const dx=b.x-previousBall.x,dz=b.z-previousBall.z;if(Math.hypot(dx,dz)<3){ball.rotation.x+=dz/BALL.radius;ball.rotation.z-=dx/BALL.radius;}previousBall.copy(ball.position);ballShadow.position.set(b.x+.19*b.y,.033,b.z-.19*b.y);
   if(s.match?.restart?.kind==='throw'){
    const model=players.get(s.match.restart.taker+':'+(s.players.concat(s.rivals).find(q=>q.id===s.match.restart.taker)?.identity||s.match.restart.taker));
    const palm=arm=>arm.elbow.localToWorld(new T.Vector3(0,-.307,0));
@@ -114,5 +134,5 @@ export function createRenderer(canvas){
   overlay(s,camera);
   drawAim(s,p,camera);
   renderer.render(scene,camera);
- },stats(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
+ },stats(){return {pixelRatio:renderer.getPixelRatio(),...renderer.info.memory,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
 }

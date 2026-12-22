@@ -3,6 +3,7 @@
  "main":"server/worker.js",
  "compatibility_date":"2025-10-01",
  "workers_dev":true,
+ "d1_databases":[{"binding":"DB","database_name":"football-rush-clubs","database_id":"4ec44bd8-da8f-42c4-9b4e-a950d3e17cbe","migrations_dir":"server/migrations"}],
  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Room"}]},
  "migrations":[{"tag":"v1","new_sqlite_classes":["Room"]}]
 }

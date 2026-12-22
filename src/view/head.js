@@ -1,3 +1,4 @@
+import {sculptFace} from '../playerHeads.js';
 const textures=new Map();
 import {shape} from './ronaldo.js';
 // Cross sections from the supplied front and profile references.
@@ -31,6 +32,7 @@ export function surface(u,y){
  return {x,z,cos};
 }
 export function addHead(T,chest,atlas,cr=false,detail=true,name){
+ if(name>=35)return fittedHead(T,chest,name,detail);
  const pos=[],uv=[],indices=[],n=detail?80:24,rows=detail?68:22;
  for(let i=0;i<=rows;i++)for(let j=0;j<=n;j++){
   if(cr){
@@ -53,5 +55,47 @@ export function addHead(T,chest,atlas,cr=false,detail=true,name){
  const texture=textures.get(name);
  texture.colorSpace=T.SRGBColorSpace;
  const face=new T.Mesh(mesh,new T.MeshBasicMaterial({map:texture}));
+ face.userData.freeHead=()=>face.material.dispose();
  chest.add(face);
+}
+
+// Both detail levels share one lazily loaded atlas. The material owns a lease
+// on its LOD geometry so match and studio instances can coexist independently.
+const heads=new Map();
+function fittedHead(T,parent,id,detail){
+ if(!heads.has(id)){
+  const texture=new T.TextureLoader().load(new URL('../../art/faces/head-'+id+'.svg',import.meta.url).href);
+  texture.colorSpace=T.SRGBColorSpace;
+  const material=new T.MeshBasicMaterial({map:texture});
+  material.userData.shared=true;
+  heads.set(id,{texture,material,levels:new Map()});
+ }
+ const {texture,material,levels}=heads.get(id);
+ if(!levels.has(detail)){
+  const n=detail?80:24,rows=detail?64:20,pos=[],uv=[],index=[];
+  for(let i=0;i<=rows;i++)for(let j=0;j<=n;j++){
+   pos.push(...sculptFace(id,j/n,i/rows));
+   uv.push(j/n,1-i/rows);
+   const k=i*(n+1)+j;
+   if(i&&j)index.push(k-n-2,k-1,k,k-n-2,k,k-n-1);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  geometry.userData.shared=true;
+  levels.set(detail,{geometry,uses:0});
+ }
+ const level=levels.get(detail);
+ level.uses++;
+ const face=new T.Mesh(level.geometry,material);
+ face.userData.freeHead=()=>{
+  delete face.userData.freeHead;
+  if(--level.uses>0)return;
+  level.geometry.dispose();levels.delete(detail);
+  if(!levels.size){material.dispose();texture.dispose();heads.delete(id);}
+ };
+ face.name='head-'+id;
+ parent.add(face);
 }

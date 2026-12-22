@@ -1,0 +1,85 @@
+body.playing{overflow:hidden}
+body.playing .shell{max-width:none;width:100%;height:100dvh}
+body.playing .shell>.topbar,body.playing .shell>footer{display:none}
+body.playing #pitch{position:fixed;inset:0;width:100%;height:100dvh;border:0;border-radius:0}
+body.playing #game{width:100%;height:100%}
+#pause-game{position:absolute;right:max(3%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));background:#111832df;color:white;border:1px solid #fff4;width:42px;height:38px;border-radius:7px;z-index:13}
+.playing #network{top:max(3%,env(safe-area-inset-top));right:calc(max(3%,env(safe-area-inset-right)) + 48px)}
+.playing #pitch.official #reset{display:none}
+.playing #broadcast{top:max(4%,env(safe-area-inset-top));left:max(3%,env(safe-area-inset-left))}
+#broadcast :is(#team-a,#team-b){background-size:1.5em;background-position:.4em center;background-repeat:no-repeat;padding-left:2.2em}
+#team-a:before,#team-b:before{display:none}
+.lineup-badge,.club-emblem{width:2em;height:2em;vertical-align:middle}
+#club-btn{display:flex;align-items:center;gap:10px;max-width:70%;text-align:left;background:#101933c9;padding:4px 14px 4px 6px;color:white;border:1px solid #98ffe440;border-radius:7px}
+#club-btn img{width:clamp(32px,4cqw,50px)}
+#club-btn span{min-width:0}
+#club-btn strong{display:block;font-size:clamp(14px,1.7cqw,22px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#club-btn small,.club-dialog small{display:block;font-size:10px;color:#83f7d7;letter-spacing:.095em;font-weight:800}
+#club-btn>b{color:#83f7d7;margin-left:10px}
+.club-dialog{margin:auto;width:min(94vw,620px);max-height:92dvh;padding:clamp(16px,4vw,32px);background:radial-gradient(ellipse at top left,#173c4c,transparent 52%),#10172f;color:#f4f6ff;border:1px solid #587083;border-radius:15px;box-shadow:0 30px 80px #020416aa;text-align:left}
+.club-dialog::backdrop{background:#05081bbf}
+.club-dialog button,.club-dialog input,.club-dialog select{min-height:42px;border:1px solid #455272;background:#202b49;border-radius:7px;color:white;font:inherit;font-weight:700;padding:9px 14px}
+.club-dialog :is(button:hover,button:focus-visible){border-color:#7ff5db}
+.club-dialog button:disabled{opacity:.48}
+.club-dialog button[aria-pressed=true],#resume-game{background:#80f2ce;color:#10182a}
+.club-dialog .dismiss{position:absolute;top:12px;right:12px;border:none;background:transparent;font-size:25px}
+.club-dialog h2{font-size:clamp(21px,3vw,32px);margin:6px 0;overflow-wrap:anywhere}
+.club-dialog p,.club-dialog footer,#manager{color:#becbe3;font-size:13px;line-height:1.6;word-break:keep-all}
+.club-dialog [hidden],#pause-game[hidden]{display:none!important}
+#pause-menu{width:min(92vw,360px)}
+#pause-menu button{width:100%;margin-top:8px}
+#club-panel header,#club-panel nav,.mail-line,#xp-line,#club-panel footer,#xp-result{display:flex;gap:9px;align-items:center;justify-content:space-between}
+#club-panel header{justify-content:start;padding-right:34px}
+#club-panel header img{width:19%}
+#club-panel nav{margin:24px 0 18px}
+#club-panel nav button,.mail-line input,#account-google{flex:1;min-width:0}
+#club-panel footer{display:flex!important;height:auto;background:transparent;padding:15px 0 0;border-top:1px solid #ffffff20;margin-top:15px}
+#club-panel nav button{padding-inline:3px}
+#club-panel :is(input,select){font-size:16px}
+.mail-line{margin-top:12px}
+#club-panel progress,#xp-result progress{accent-color:#72ffd3;height:12px;width:100%;margin-top:6px}
+.manage,#history-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
+.manage button{text-align:left;padding:20px 12px;background:linear-gradient(150deg,#35456a,#1a223e);font-size:18px}
+.manage small{margin-bottom:18px}
+#history-grid{grid-template-columns:repeat(4,1fr)}
+#history-grid div{background:#202942;padding:12px;border-radius:5px;color:#b1c1de;font-size:12px}
+#history-grid b{display:block;font-size:17px;color:white;margin-top:6px}
+#recent-games{padding:0;font-size:14px}
+#recent-games li{display:flex;justify-content:space-between;border-top:1px solid #fff2;padding:9px}
+#recent-games .victor,#xp-result{color:#7fffd3}
+#xp-result{margin:10px auto;max-width:520px;font-size:13px}
+#xp-result progress{flex:1;min-width:42px;margin:0}
+@media(max-width:600px){
+ .manage button{font-size:14px;padding:15px 7px}.manage small{font-size:9px;letter-spacing:0}
+ #history-grid{grid-template-columns:repeat(2,1fr)}
+ #club-btn{gap:4px;padding:3px 6px}#club-btn small{font-size:8px}
+ .playing #network{top:calc(max(3%,env(safe-area-inset-top)) + 42px);right:3%}
+ #pause-game{height:33px;width:36px}
+ .club-dialog button{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hub button,.club-dialog button,#squad button{transition:transform .18s,filter .18s,border-color .18s}
+ @media(hover:hover){.hub button:enabled:hover,.club-dialog button:enabled:hover,#squad button:enabled:hover{transform:scale(1.018);filter:brightness(1.12)}}
+ .hub button:enabled:active,.club-dialog button:enabled:active,#squad button:enabled:active{transform:scale(.97)}
+ .club-dialog[open],#squad[open],#club-editor[open],#club-panel section:not([hidden]){animation:club-in .24s ease-out}
+ #club-panel[open] header img,.hub{animation:club-in .52s ease-out}
+ .playing #pitch:after{content:"";position:absolute;inset:0;z-index:30;pointer-events:none;background:linear-gradient(105deg,#14213c 40%,#70f7cb 42%,transparent 65%);animation:wipe-in .52s ease-out both}
+ @keyframes club-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+ @keyframes wipe-in{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+}
+@media(min-width:760px) and (max-height:720px){
+ #report .sheet{padding:14px 20px;gap:8px 28px}
+ #report #totals{margin-block:6px}
+ #report #outcome{font-size:36px}
+ #report #xp-result{margin-block:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #squad[open] :is(.formation,.bench) button{animation:card-rise .24s backwards}
+ #squad[open] button:nth-child(4n+2){animation-delay:45ms}
+ #squad[open] button:nth-child(4n+3){animation-delay:90ms}
+ #squad[open] button:nth-child(4n){animation-delay:135ms}
+ #squad[open] aside{animation:club-in .24s}
+ #squad .expanded aside{animation:card-rise .22s}
+ #squad[open] :is(.formation,.bench) button[aria-pressed=true]{scale:1.055}
+ @keyframes card-rise{from{opacity:0;transform:translateY(9px) scale(.93)}}
+}

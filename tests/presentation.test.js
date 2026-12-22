@@ -17,7 +17,7 @@ function score(){
  boundary(s,0,-27.95);return s;
 }
 test('static portraits exist for all roles, with stable IDs and calculated ratings',()=>{
- assert.equal(Object.keys(cards).length,14);
+ assert.equal(Object.keys(cards).length,29);
  for(const c of Object.values(cards)){
   assert.ok(statSync(c.portrait).size>500);
   assert.ok(c.rating>=1&&c.rating<=99);

@@ -25,8 +25,8 @@ export function initMatch(s,make){
  restart(s,'kickoff',false,0,0);
 }
 function resetPlayer(p,x,z){
- Object.assign(p,{strike:null,wallPose:false,jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
-  pushPose:0,pushBuffer:0,trick:null,shield:false,challenge:null,followTime:0,plant:0,scoop:0,stun:0,
+ Object.assign(p,{strike:null,wallPose:false,afterUntil:0,judged:0,until:0,jump:0,leap:0,headUntil:0,x,z,vx:0,vz:0,yaw:p.away?0:Math.PI,kick:0,burst:0,touch:0,receive:0,run:null,
+  pushPose:0,pushBuffer:0,trick:null,shield:false,challenge:null,followTime:0,plant:0,pivoting:false,scoop:0,stun:0,
   throwIn:false,throwMotion:0,followThrow:0,space:null,task:null,jockey:false,brake:0,turn:0,sprinting:false,close:false,readyAt:0,dribble:false,cooldown:0});
 }
 export function restart(s,kind,away,x,z){
@@ -74,7 +74,8 @@ export function restart(s,kind,away,x,z){
   resetPlayer(q,tx,tz);
   if(m.wall?.spots.some(a=>a.id===q.id)){q.wallPose=true;q.yaw=Math.atan2(x-tx,z-tz);}
  });
- for(const k of [s.keeper,s.homeKeeper])Object.assign(k,keeper(k===s.homeKeeper));
+ // A restart can happen during mirrored guest play. Identity is permanent.
+ for(const k of [s.keeper,s.homeKeeper])Object.assign(k,keeper(k===s.homeKeeper),{id:k.id});
  if(gk){taker.x=x;taker.z=z-dir*.55;}
  if(corner){taker.x=x+Math.sign(x)*.62;taker.z=z;taker.yaw=Math.atan2(-x,dir*23-z);}
  if(kind==='throw'){taker.yaw=-Math.sign(x)*Math.PI/2;taker.throwIn=true;taker.x=Math.sign(x)*17;taker.z=z;}
@@ -82,6 +83,7 @@ export function restart(s,kind,away,x,z){
  Object.assign(s,{counter:away,activeId:away||gk?(kick?s.players[0]:s.players.at(-1)).id:taker.id,charge:0,action:null,modifier:null,helper:null,
   status:'restart',passTarget:null,meet:null,kickEvent:null,goalTimer:0,controlLock:0,cancelHeld:false,lastPush:false});
  if(s.duel)s.remoteId=away&&!gk?taker.id:(kick?s.rivals[0]:s.rivals.at(-1)).id;
+ m.advantage=null;
  m.indirect=kind==='indirect'?taker.id:null;m.last=taker.id;m.shotAt=null;m.pass=m.assist=null;m.phase='restart';m.counts[kind]++;
  const manual=(gk||corner||kind==='throw')&&(!away||s.duel);
  if(manual)s.kickAim=taker.yaw;
@@ -264,6 +266,16 @@ export function boundary(s,oldX,oldZ){
  const tx=xOut?(Math.sign(b.x)*(side+BALL.radius)-oldX)/(b.x-oldX):Infinity;
  const tz=zOut?(Math.sign(b.z)*(half+BALL.radius)-oldZ)/(b.z-oldZ):Infinity;
  const last=m.stats[m.last];
+ // A lost advantage takes priority over a throw or goal kick. A goal for
+ // the fouled side is still allowed to stand.
+ if(m.advantage&&s.tick<m.advantage.until){
+  const f=m.advantage,away=m.stats[f.victim].away;
+  const goal=tz<=tx&&away===(b.z>0)&&Math.abs(oldX+tz*(b.x-oldX))+BALL.radius<FIELD.goalWidth/2&&b.y+BALL.radius<FIELD.goalHeight;
+  if(!goal&&!(m.shotAt>=f.tick&&last.away===away)){
+   restart(s,'freeKick',away,f.x,f.z);return;
+  }
+  m.advantage=null;
+ }
  if(tx<tz){restart(s,'throw',!last.away,b.x,oldZ+tx*(b.z-oldZ));return;}
  const away=b.z>0;
  const x=oldX+tz*(b.x-oldX);

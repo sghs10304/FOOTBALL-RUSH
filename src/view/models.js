@@ -4,12 +4,16 @@ import * as T from 'three';
 const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78,flatShading:true});
 function part(parent,geo,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 function pivot(parent,x,y,z){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
-export function buildPlayer(scene,number=7,detail=false,identity){
+export function buildPlayer(scene,number=7,detail=false,identity,uniform){
  const root=new T.Group();scene.add(root);const body=pivot(root,0,0,0);
- const {legs,arms,spine,neck,head}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail);
+ const {legs,arms,spine,neck,head}=makeKit(body,number,identity?{...profiles[identity],number:profiles[number]?.number??number}:undefined,detail,uniform);
  const shadow=new T.Mesh(new T.CircleGeometry(.48,24),new T.MeshBasicMaterial({color:0x101c18,transparent:true,opacity:.26,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.032;scene.add(shadow);
  const ring=new T.Mesh(new T.RingGeometry(.50,.55,28),new T.MeshBasicMaterial({color:0xc5fa76,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.036;scene.add(ring);
  root.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+ for(const leg of legs){
+  leg.hip.rotation.order='ZXY';
+  for(const joint of [leg.hip,leg.knee,leg.ankle])joint.stanceLeg=leg;
+ }
  const joints=[body,spine,neck,head,...legs.flatMap(l=>[l.hip,l.knee,l.ankle]),...arms.flatMap(a=>[a.shoulder,a.elbow,a.wrist])];
  return {root,body,legs,arms,spine,neck,head,shadow,ring,phase:0,joints,
   previous:joints.map(j=>j.quaternion.clone()),clock:0};
@@ -143,7 +147,7 @@ export function animatePlayer(model,p,dt,charge=0,ball=null,event=null){
  const alpha=1-Math.exp(-Math.max(0,dt)*(sharp?48:speed>4?36:21));
  for(let i=0;i<joints.length;i++){
   const q=joints[i].quaternion;
-  if(model.posed)q.slerp(previous[i],1-alpha);
+  if(model.posed&&!joints[i].stanceLeg?.fixed)q.slerp(previous[i],1-alpha);
   previous[i].copy(q);
  }
  model.posed=true;

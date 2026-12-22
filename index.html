@@ -1,66 +1,76 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Night League</title><link rel="stylesheet" href="./styles.css?v=2.0.1"><script type="importmap">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FOOTBALL RUSH — Night League</title><link rel="stylesheet" href="./styles.css?v=2.0.2"><link rel="stylesheet" href="./src/club.css?v=2.0.2"><link rel="stylesheet" href="./src/editor.css?v=2.0.2"><link rel="stylesheet" href="./src/show.css?v=2.0.2"><script type="importmap">
 {
   "imports": {
-    "./src/view/celebrate.js": "./src/view/celebrate.js?v=2.0.1",
-    "./src/view/overlay.js": "./src/view/overlay.js?v=2.0.1",
-    "./src/cards.js": "./src/cards.js?v=2.0.1",
+    "./src/view/celebrate.js": "./src/view/celebrate.js?v=2.0.2",
+    "./src/view/overlay.js": "./src/view/overlay.js?v=2.0.2",
+    "./src/cards.js": "./src/cards.js?v=2.0.2",
     "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-    "./src/core/config.js": "./src/core/config.js?v=2.0.1",
-    "./src/core/course.js": "./src/core/course.js?v=2.0.1",
-    "./src/core/kicks.js": "./src/core/kicks.js?v=2.0.1",
-    "./src/core/movement.js": "./src/core/movement.js?v=2.0.1",
-    "./src/core/simulation.js": "./src/core/simulation.js?v=2.0.1",
-    "./src/input/controls.js": "./src/input/controls.js?v=2.0.1",
-    "./src/main.js": "./src/main.js?v=2.0.1",
-    "./src/view/aim.js": "./src/view/aim.js?v=2.0.1",
-    "./src/view/arena.js": "./src/view/arena.js?v=2.0.1",
-    "./src/view/course.js": "./src/view/course.js?v=2.0.1",
-    "./src/view/gait.js": "./src/view/gait.js?v=2.0.1",
-    "./src/view/impact.js": "./src/view/impact.js?v=2.0.1",
-    "./src/view/kit.js": "./src/view/kit.js?v=2.0.1",
-    "./src/view/models.js": "./src/view/models.js?v=2.0.1",
-    "./src/view/renderer.js": "./src/view/renderer.js?v=2.0.1",
-    "./src/core/keeper.js": "./src/core/keeper.js?v=2.0.1",
-    "./src/core/skills.js": "./src/core/skills.js?v=2.0.1",
-    "./src/view/head.js": "./src/view/head.js?v=2.0.1",
-    "./src/view/portrait.js": "./src/view/portrait.js?v=2.0.1",
-    "./src/view/studio.js": "./src/view/studio.js?v=2.0.1",
-    "./src/input/gestures.js": "./src/input/gestures.js?v=2.0.1",
-    "./src/core/opposition.js": "./src/core/opposition.js?v=2.0.1",
-    "./src/core/match.js": "./src/core/match.js?v=2.0.1",
-    "./src/core/tactics.js": "./src/core/tactics.js?v=2.0.1",
-    "./src/view/report.js": "./src/view/report.js?v=2.0.1",
-    "./src/core/restarts.js": "./src/core/restarts.js?v=2.0.1",
-    "./src/core/wire.js": "./src/core/wire.js?v=2.0.1",
-    "./src/core/duel.js": "./src/core/duel.js?v=2.0.1",
-    "./src/online.js": "./src/online.js?v=2.0.1",
-    "./src/smoothing.js": "./src/smoothing.js?v=2.0.1",
-    "./src/updates.js": "./src/updates.js?v=2.0.1",
-    "./src/view/broadcast.js": "./src/view/broadcast.js?v=2.0.1",
-    "./src/view/cr7.js": "./src/view/cr7.js?v=2.0.1",
-    "./src/view/ronaldo.js": "./src/view/ronaldo.js?v=2.0.1",
-    "./src/core/roster.js": "./src/core/roster.js?v=2.0.1",
-    "./src/squad.js": "./src/squad.js?v=2.0.1",
-    "./src/view/star1.js": "./src/view/star1.js?v=2.0.1",
-    "./src/view/star2.js": "./src/view/star2.js?v=2.0.1",
-    "./src/view/star3.js": "./src/view/star3.js?v=2.0.1",
-    "./src/view/star4.js": "./src/view/star4.js?v=2.0.1",
-    "./src/core/aerial.js": "./src/core/aerial.js?v=2.0.1",
-    "./src/core/possession.js": "./src/core/possession.js?v=2.0.1",
-    "./src/core/ratings.js": "./src/core/ratings.js?v=2.0.1",
-    "./src/core/rules.js": "./src/core/rules.js?v=2.0.1",
-    "./src/core/shape.js": "./src/core/shape.js?v=2.0.1",
-    "./src/view/replay.js": "./src/view/replay.js?v=2.0.1",
-    "./src/core/fitness.js": "./src/core/fitness.js?v=2.0.1",
-    "./src/core/wall.js": "./src/core/wall.js?v=2.0.1",
-    "./src/view/stoppage.js": "./src/view/stoppage.js?v=2.0.1"
+    "./src/core/config.js": "./src/core/config.js?v=2.0.2",
+    "./src/core/course.js": "./src/core/course.js?v=2.0.2",
+    "./src/core/kicks.js": "./src/core/kicks.js?v=2.0.2",
+    "./src/core/movement.js": "./src/core/movement.js?v=2.0.2",
+    "./src/core/simulation.js": "./src/core/simulation.js?v=2.0.2",
+    "./src/input/controls.js": "./src/input/controls.js?v=2.0.2",
+    "./src/main.js": "./src/main.js?v=2.0.2",
+    "./src/view/aim.js": "./src/view/aim.js?v=2.0.2",
+    "./src/view/arena.js": "./src/view/arena.js?v=2.0.2",
+    "./src/view/course.js": "./src/view/course.js?v=2.0.2",
+    "./src/view/gait.js": "./src/view/gait.js?v=2.0.2",
+    "./src/view/impact.js": "./src/view/impact.js?v=2.0.2",
+    "./src/view/kit.js": "./src/view/kit.js?v=2.0.2",
+    "./src/view/models.js": "./src/view/models.js?v=2.0.2",
+    "./src/view/renderer.js": "./src/view/renderer.js?v=2.0.2",
+    "./src/core/keeper.js": "./src/core/keeper.js?v=2.0.2",
+    "./src/core/skills.js": "./src/core/skills.js?v=2.0.2",
+    "./src/view/head.js": "./src/view/head.js?v=2.0.2",
+    "./src/view/portrait.js": "./src/view/portrait.js?v=2.0.2",
+    "./src/view/studio.js": "./src/view/studio.js?v=2.0.2",
+    "./src/input/gestures.js": "./src/input/gestures.js?v=2.0.2",
+    "./src/core/opposition.js": "./src/core/opposition.js?v=2.0.2",
+    "./src/core/match.js": "./src/core/match.js?v=2.0.2",
+    "./src/core/tactics.js": "./src/core/tactics.js?v=2.0.2",
+    "./src/view/report.js": "./src/view/report.js?v=2.0.2",
+    "./src/core/restarts.js": "./src/core/restarts.js?v=2.0.2",
+    "./src/core/wire.js": "./src/core/wire.js?v=2.0.2",
+    "./src/core/duel.js": "./src/core/duel.js?v=2.0.2",
+    "./src/online.js": "./src/online.js?v=2.0.2",
+    "./src/smoothing.js": "./src/smoothing.js?v=2.0.2",
+    "./src/updates.js": "./src/updates.js?v=2.0.2",
+    "./src/view/broadcast.js": "./src/view/broadcast.js?v=2.0.2",
+    "./src/view/cr7.js": "./src/view/cr7.js?v=2.0.2",
+    "./src/view/ronaldo.js": "./src/view/ronaldo.js?v=2.0.2",
+    "./src/core/roster.js": "./src/core/roster.js?v=2.0.2",
+    "./src/squad.js": "./src/squad.js?v=2.0.2",
+    "./src/view/star1.js": "./src/view/star1.js?v=2.0.2",
+    "./src/view/star2.js": "./src/view/star2.js?v=2.0.2",
+    "./src/view/star3.js": "./src/view/star3.js?v=2.0.2",
+    "./src/view/star4.js": "./src/view/star4.js?v=2.0.2",
+    "./src/core/aerial.js": "./src/core/aerial.js?v=2.0.2",
+    "./src/core/possession.js": "./src/core/possession.js?v=2.0.2",
+    "./src/core/ratings.js": "./src/core/ratings.js?v=2.0.2",
+    "./src/core/rules.js": "./src/core/rules.js?v=2.0.2",
+    "./src/core/shape.js": "./src/core/shape.js?v=2.0.2",
+    "./src/view/replay.js": "./src/view/replay.js?v=2.0.2",
+    "./src/core/fitness.js": "./src/core/fitness.js?v=2.0.2",
+    "./src/core/wall.js": "./src/core/wall.js?v=2.0.2",
+    "./src/view/stoppage.js": "./src/view/stoppage.js?v=2.0.2",
+    "./src/account.js": "./src/account.js?v=2.0.2",
+    "./src/clubMenu.js": "./src/clubMenu.js?v=2.0.2",
+    "./src/core/club.js": "./src/core/club.js?v=2.0.2",
+    "./src/editor.js": "./src/editor.js?v=2.0.2",
+    "./src/playerHeads.js": "./src/playerHeads.js?v=2.0.2",
+    "./src/players.js": "./src/players.js?v=2.0.2",
+    "./src/teams.js": "./src/teams.js?v=2.0.2",
+    "./src/view/show.js": "./src/view/show.js?v=2.0.2",
+    "./src/view/showPlan.js": "./src/view/showPlan.js?v=2.0.2",
+    "./src/view/uniform.js": "./src/view/uniform.js?v=2.0.2"
   }
 }
 </script></head>
 <body>
 <div class="shell">
- <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT LEAGUE</small></span></div><div class="mode"><i></i> 5 vs 5 <span>v2.0.1</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="home" class="subtle" hidden>메인</button><button id="model" class="subtle">선수 3D</button><button id="help" class="subtle">설정 · 조작법</button></div></header>
+ <header class="topbar"><div class="brand"><span class="brand-mark">FR</span><span>FOOTBALL <b>RUSH</b><small>NIGHT LEAGUE</small></span></div><div class="mode"><i></i> 5 vs 5 <span>v2.0.2</span></div><div class="top-actions"><label class="quality">그래픽 <select id="quality" aria-label="그래픽 품질"><option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option></select></label><button id="home" class="subtle" hidden>메인</button><button id="model" class="subtle">선수 3D</button><button id="help" class="subtle">설정 · 조작법</button></div></header>
  <main class="pitch-wrap" id="pitch">
   <div id="studio" hidden>
    <div class="bio"><small>10 &nbsp; / &nbsp; FW &nbsp; · &nbsp; FRANCE</small><strong>K. MBAPPÉ</strong><span>178 cm &nbsp; · &nbsp; 75 kg</span></div>
@@ -68,6 +78,35 @@
    <div class="orbit"><small>드래그하여 회전</small><button data-angle="0">정면</button><button data-angle="-45">45°</button><button data-angle="-90">측면</button><button data-angle="180">후면</button><button id="crop">전신</button></div>
   </div>
   <canvas id="game" aria-label="3D 축구 경기장"></canvas>
+  <button id="pause-game" aria-label="경기 메뉴" hidden>Ⅱ</button>
+  <dialog id="pause-menu" class="club-dialog">
+   <small>MATCH DAY</small><h2 id="pause-title">일시 정지</h2><p id="pause-detail"></p>
+   <button id="resume-game">계속하기</button><button id="pause-guide">설정 · 조작법</button>
+   <button id="toggle-screen">전체화면 전환</button><button id="quit-game">경기 나가기</button>
+  </dialog>
+  <dialog id="club-panel" class="club-dialog">
+   <button id="club-close" class="dismiss" aria-label="닫기">×</button>
+   <header><img data-badge alt=""><div><small>MY CLUB　 /　 <span data-level></span></small>
+   <h2 data-clubname></h2><div id="manager"></div></div></header>
+   <nav><button data-page="overview">내 구단</button><button data-page="records">전적</button><button data-page="link">계정 연결</button></nav>
+   <section data-pane="overview">
+    <div id="xp-line"><b>구단 경험치</b><span id="club-level"></span></div><progress id="club-meter" max="1" value="0"></progress>
+    <div class="manage"><button data-edit="info"><small>01　IDENTITY</small>구단 정보</button>
+    <button data-edit="crest"><small>02　CREST</small>엠블럼</button><button data-edit="kit"><small>03　KITS</small>유니폼</button></div>
+    <p id="club-warning"></p><button id="restore-draft" hidden>오프라인 편집 내용 불러오기</button>
+   </section>
+   <section data-pane="records" hidden><button data-record="ai">AI 경기</button> <button data-record="online">온라인</button>
+    <div id="history-grid"></div><h3>최근 경기</h3><ul id="recent-games"></ul>
+   </section>
+   <section data-pane="link" hidden>
+    <p id="account-help"></p><select id="login-mode" aria-label="연결 방식"><option value="link">지금 구단 연결</option><option value="recover">기존 구단 복구</option></select>
+    <button id="account-google">Google로 계속하기</button>
+    <div class="mail-line"><input id="club-mail" type="email" aria-label="이메일 주소" required maxlength="254" placeholder="이메일 주소"><button id="request-code">코드 받기</button></div>
+    <div class="mail-line" id="code-group" hidden><input id="club-code" inputmode="numeric" aria-label="인증 코드" required pattern="[0-9]{8}" maxlength="8" placeholder="인증 코드 8자리"><button id="verify-code">확인</button></div>
+    <p id="auth-status" role="status"></p>
+   </section>
+   <footer><span id="club-state" role="status"></span><button id="reconnect">서버 재연결</button></footer>
+  </dialog>
   <div id="impact" hidden><b></b></div>
   <div id="meter" hidden><span id="kick-label"></span><div class="kick-track"><i></i></div></div>
   <div id="broadcast" hidden><b id="half"></b><b id="watch"></b><span id="team-a"></span><b id="goals"></b><span id="team-b"></span></div>
@@ -92,7 +131,7 @@
     <div class="result-left">
      <small id="result-phase"></small><h2 id="outcome"></h2>
      <div class="result-score"><b>RUSH</b><strong id="result-score"></strong><b>CITY</b></div>
-     <div id="totals"></div>
+     <div id="totals"></div><div id="xp-result" role="status"></div>
      <div class="honors"><div id="winner-card"></div><small>MVP</small> <b id="mvp"></b></div>
     </div>
     <div class="result-right"><h3>선수 평점</h3><div id="ratings"></div></div>
@@ -102,7 +141,7 @@
   </section>
   <div id="intro" class="overlay">
  <div class="hub">
-  <div class="hub-title"><h1>플레이</h1><span>PLAY</span><div id="load-status" role="status">경기장 준비 중…</div></div>
+  <div class="hub-title"><button id="club-btn"><img data-badge alt=""><span><small>MY CLUB　 /　 <b data-level></b></small><strong data-clubname></strong></span><b>↗</b></button><div id="load-status" role="status">경기장 준비 중…</div></div>
   <div class="games">
    <button id="start-btn" class="poster" disabled>
     <span class="rays"></span><img src="./art/captain.svg" alt="">
@@ -131,7 +170,7 @@
  <div id="room-panel" class="room-sheet" hidden><div class="sheet-card">
   <button class="dismiss" id="room-back" aria-label="친선전 닫기">×</button>
   <small class="sheet-kicker">ONLINE　 /　 1 VS 1</small><h2>온라인 친선전</h2>
- <section id="lobby">
+ <section id="lobby"><div id="lobby-club"><img class="club-emblem" data-badge alt=""> <b data-clubname></b> · <span data-level></span></div>
  <label class="visibility"><input type="checkbox" id="public-room" checked> 공개방으로 만들기</label>
  <div><button id="host">방 만들기</button><input id="room-code" maxlength="8" placeholder="방 코드 8자리" aria-label="방 코드" autocomplete="off" spellcheck="false"><button id="join">입장 ↗</button></div>
 <header class="list-head">참여 가능한 방 <button id="refresh-list">새로고침 ↻</button></header>
@@ -148,12 +187,13 @@
   <label><input type="checkbox" checked value="network">네트워크</label>
   <label><input type="checkbox" checked value="hints">조작 안내</label>
   <label>UI 크기 <select><option value=".85">작게</option><option value="1" selected>보통</option><option value="1.15">크게</option></select></label></div><div class="key-grid"><div><kbd>↑ ← ↓ →</kbd><span>이동 · Space + 방향키로 짧은 드리블</span></div><div><kbd>E</kbd><span>질주 · Space로 짧은 드리블 병행</span></div><div><kbd>D</kbd><span>슛 충전 중 S로 스쿱턴</span></div><div><kbd>S</kbd><span>패스 · 공 없을 때 선수 전환</span></div><div><kbd>Z + D</kbd><span>감아차기</span></div><div><kbd>W / A</kbd><span>침투 패스 / 로빙 패스</span></div><div><kbd>Q</kbd><span>직선 침투 요청</span></div><div><kbd>Z + S</kbd><span>강한 땅볼 패스</span></div><div><kbd>Q + W</kbd><span>로빙 침투 패스</span></div><div><kbd>Q + D</kbd><span>칩 슛</span></div><div><kbd>C / H</kbd><span>볼 보호 / 돌파</span></div><div><kbd>Shift + 방향키</kbd><span>오른쪽 진행 기준 ↑ / → ↑ / ← ↑ →</span></div></div><p><b>전략 수비</b>　S 전환 · Shift + 방향키 수동 전환 · D 압박/걷어내기 · Space 스탠딩 태클 · A 슬라이딩 · C 견제/경합 · Q 협력 · W 골키퍼 전진</p>
+<p><b>수비</b>　상대 골키퍼가 공을 들었을 때도 이동과 S 전환, D 접근이 가능합니다. 공을 내려놓으면 태클할 수 있어요. C로 등지는 상대는 옆으로 돌아 압박하세요.</p>
 <p><b>골키퍼</b>　방향키 이동 · S 굴리기 · A 긴 스로우 · D 드롭킥 · W 내려놓기. 손으로 8초를 넘기면 상대 코너킥입니다. 동료의 발 패스는 발로만 처리합니다.</p>
-<p>공격 시 Z + A 낮은 크로스 · 공중볼 D 상황별 슈팅 · Enter 세리머니 → 하이라이트 → 경기 재개 (한 단계씩)</p><p>스로인　S　 /　 골킥　S 짧게 · A 또는 D 길게</p><p>코너킥　방향키 조준 · A 크로스 · Space+A 낮게 · D 직접 슛 · Z 역회전 · S 짧게<br>헤딩　공이 내려올 때 D · ↑↓ 방향 조절</p></dialog>
+<p>공격 시 Z + A 낮은 크로스 · 공중볼 D 상황별 슈팅 · ↑↓ 헤딩 방향 · Enter 세리머니 → 하이라이트 → 경기 재개 (한 단계씩)</p><p>스로인　S　 /　 골킥　S 짧게 · A 또는 D 길게</p><p>코너킥　방향키 조준 · A 크로스 · Space+A 낮게 · D 직접 슛 · Z 역회전 · S 짧게<br>헤딩　공이 내려올 때 D · ↑↓ 방향 조절</p></dialog>
  <div id="network" hidden><span role="status" id="net-status"></span><button id="leave">나가기</button></div>
  </main>
  <footer><span>FOOTBALL RUSH <b> / </b> MATCH DAY</span><span>C 보호 · H 돌파 · Shift 개인기 · M 선수 · V 시점 · T 타임어택 · R 재시작</span></footer>
-</div><script type="module" src="./src/main.js?v=2.0.1"></script>
+</div><script type="module" src="./src/main.js?v=2.0.2"></script>
 <dialog id="squad" aria-label="스쿼드 관리">
  <small>FOOTBALL RUSH　 /　 MY TEAM</small><div class="squad-top"><h2>스쿼드 관리</h2><strong id="overall"></strong><select id="shape" aria-label="포메이션"></select><button id="pool">선수 목록</button></div>
  <div class="squad-grid"><div class="formation"></div><section><b></b><div class="filters"><input type="search" placeholder="선수 이름 검색" aria-label="선수 이름"><select aria-label="포지션"><option value="">전체 포지션</option></select><select id="order" aria-label="정렬"></select></div><div class="bench"></div><aside></aside></section></div>

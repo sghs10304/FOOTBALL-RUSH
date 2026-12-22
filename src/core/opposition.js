@@ -17,7 +17,7 @@ export function strayPass(s){
 // Steering for a controlled player left without input: head for the ball.
 export function toBall(s,p){
  const b=s.ball;
- if(!s.match||s.controlLock>0||p.challenge||b.ownerId!=null&&b.ownerId!==p.id&&s.players.some(q=>q.id===b.ownerId))return null;
+ if(!s.match||s.controlLock>0||p.challenge||b.ownerId!=null&&b.ownerId!==p.id&&(p.away?s.rivals:s.players).some(q=>q.id===b.ownerId))return null;
  const gap=distance(p,b);
  if(gap<(b.ownerId===p.id?1.05:.3))return null;
  const lead=Math.min(.45,gap/10),dx=b.x+b.vx*lead-p.x,dz=b.z+b.vz*lead-p.z;
@@ -28,6 +28,24 @@ export function defending(s){return !s.course&&s.rivals.length>0&&!!s.counter;}
 export function possess(s,p){
  const b=s.ball;
  s.counter=s.rivals.includes(p);
+ if(p.challenge){
+  p.followTackle=p.challenge;p.followTime=p.challenge==='slide'?.31:.16;
+  if(s.match){
+   // Preserve the committed direction and impact for the follow-through,
+   // even after switching sides or gaining possession.
+   p.afterUntil=s.tick+(p.challenge==='slide'?10:4);
+   p.afterSpeed=Math.hypot(p.vx,p.vz);p.afterContacts=0;
+   // Keep the approach at the instant of the tackle even when the former
+   // carrier turns to chase the loose ball a few frames later.
+   p.afterRear=0;
+   for(const v of p.away?s.players:s.rivals){
+    const dx=v.x-p.x,dz=v.z-p.z;
+    const heading=Math.hypot(v.vx,v.vz)>1?Math.atan2(v.vx,v.vz):v.yaw;
+    if(dx*Math.sin(heading)+dz*Math.cos(heading)>.43*Math.hypot(dx,dz))p.afterRear|=1<<v.id;
+   }
+  }
+  p.challenge=null;
+ }
  if(s.counter){
   if(s.duel){
    s.remoteId=p.id;s.cancelHeld=true;s.passHeld=false;s.helper=null;s.lastPush=false;
@@ -36,7 +54,6 @@ export function possess(s,p){
   s.lostAt=s.tick;s.counterPass=s.status==='awayPass';
   for(const q of s.players){q.run=null;q.trick=null;q.scoop=0;q.shield=false;q.pushBuffer=0;}
  }else{
-  if(p.challenge){p.followTackle=p.challenge;p.followTime=p.challenge==='slide'?.31:.16;}
   s.activeId=p.id;s.cancelHeld=true;s.helper=null;
   for(const q of s.players){q.challenge=null;q.jockey=false;}
  }
@@ -56,7 +73,7 @@ export function defendInput(s,p,input,dt){
  s[held]=kind;
  if(rising&&s.tick>=Math.max(s[team]||0,p.readyAt||0)){
   spend(p,kind==='slide'?3:kind==='stand'?1.3:1);
-  p.challenge=kind;p.readyAt=s[team]=s.tick+({slide:144,stand:57,shoulder:39})[kind]+Math.round(5*fatigue(p));
+  p.afterUntil=0;p.challenge=kind;p.readyAt=s[team]=s.tick+({slide:144,stand:57,shoulder:39})[kind]+Math.round(5*fatigue(p));
   p.until=s.tick+({slide:27,stand:11,shoulder:8})[kind];
   p.lunge=Math.hypot(input.x||0,input.z||0)>.1?Math.atan2(input.x||0,input.z||0):Math.atan2(dx,dz);
  }
@@ -109,9 +126,8 @@ export function contest(s,p,input,dt){
  separate(opp[0],opp[1]);
  if(!s.counter){
   const owner=s.players.find(q=>q.id===b.ownerId);
-  const reach=owner?.trick?.38:owner?.shield?.45:.82;
+  const reach=owner?.trick?.38:.82*(1-.37*screen(owner,nearest,b));
   if(s.tick>s.challengeUntil&&b.y<.5&&distance(nearest,b)<reach&&Math.hypot(b.vx,b.vz)<19){
-   if(owner?.shield&&distance(nearest,owner)<distance(nearest,b))return;
    possess(s,nearest);
   }
   return;
@@ -142,4 +158,14 @@ export function contest(s,p,input,dt){
  carrier.kick=.34;carrier.kickDir=Math.atan2(dx,dz);
  s.status=shoot?'awayShot':'awayPass';s.counterPass=true;
  s.challengeUntil=s.tick+(pass?12:5);
+}
+
+// Only the arc screened by the carrier's body protects the ball.
+// Sustained contact makes a side step effective even against a strong carrier.
+export function screen(carrier,defender,b){
+ if(!carrier?.shield)return 0;
+ const x=carrier.x-defender.x,z=carrier.z-defender.z;
+ const bx=b.x-carrier.x,bz=b.z-carrier.z;
+ const dot=(x*bx+z*bz)/Math.max(.01,Math.hypot(x,z)*Math.hypot(bx,bz));
+ return clamp((dot-.15)/.75,0,1)*(1-.62*(carrier.strain||0));
 }

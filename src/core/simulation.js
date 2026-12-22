@@ -57,7 +57,7 @@ function release(s,p){
  s.passTarget=plan.receiver??null;s.meet=null;
  if(s.match){
   if(pass)trackPass(s,p,s.players.find(q=>q.id===plan.receiver));
-  else{s.match.stats[p.id].shots++;s.match.last=p.id;s.match.pass=null;}
+  else{s.match.stats[p.id].shots++;s.match.shotAt=s.tick;s.match.last=p.id;s.match.pass=null;}
  }
  if(pass){
   s.passes++;
@@ -140,6 +140,7 @@ export function step(s,input={},dt=STEP,guest={}){
   if(s.setKick&&s.ball.ownerId!==s.match.last)s.setKick=null;
   advantage(s);
   for(const team of [s.players,s.rivals])for(const q of team){
+   if(q.challenge&&s.tick>=q.until)q.challenge=null;
    q.stagger=Math.max(0,(q.stagger||0)-dt);q.down=Math.max(0,(q.down||0)-dt);
   }
  }
@@ -294,7 +295,6 @@ export function step(s,input={},dt=STEP,guest={}){
   const defender=humanDefense(s,guest,dt);
   tactics(s,p,dt,defender);
   if(flip)reverseField(s);
-  if(s.kickEvent?.tick===s.tick)s.match.shotAt=s.tick;
  }else if(s.match)tactics(s,p,dt);else contest(s,p,input,dt);
  if(s.match&&s.match.phase!=='live')return;
  if(s.match?.wall)holdWall(s);

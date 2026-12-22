@@ -1,0 +1,42 @@
+#intro.stadium{background:linear-gradient(180deg,#080f25cb,#11193151 29%,#0c123122 60%,#080e25ed)}
+#intro.stadium #start-btn{background:linear-gradient(104deg,#85f7d9 2%,#49d9bf 32%,#31cfb4eb 39%,#0b173527 55%,#090e2400 69%),linear-gradient(0deg,#07132a59,transparent 32%);box-shadow:inset 0 0 0 1px #a3ffe880}
+#intro.stadium .poster img{display:none}
+#intro.stadium .rays{clip-path:polygon(0 0,58% 0,32% 100%,0 100%)}
+#intro.stadium .rays:before,#intro.stadium .rays:after{display:none}
+#intro.stadium .poster:after{content:attr(data-hero);position:absolute;bottom:5%;right:4%;padding:.23em .66em;border-left:3px solid #86ffdd;background:#08142add;color:white;font:italic 900 clamp(12px,1.5cqw,24px)/1.2 system-ui;letter-spacing:.02em;transform:skew(-5deg)}
+#intro.stadium .hub-title,#intro.stadium .hub-foot{text-shadow:0 1px 4px #020913}
+#intro.stadium .hub-title{background:linear-gradient(90deg,#0b153891,transparent 50%,#0b153891);border-radius:5px}
+#intro.stadium .poster-text{max-width:49%}
+#intro.stadium .rules{font-size:clamp(10px,1.02cqw,18px)}
+#intro.stadium .cta{white-space:nowrap}
+#pitch.has-final #report,
+#pitch:is(.has-final,.show-result) :is(.stats,#goal-banner,#replay,#skip,#curtain,#scorer,#wipe,#broadcast,.hud-top,.hud-bottom,.message,.touch-controls,#field-ui,#official-note,#referee,#impact,#meter,#network){display:none!important}
+#pitch.show-result #report:not([hidden]),#pitch.show-result #report:not([hidden]) .sheet{animation-delay:0s}
+#final-show{position:absolute;inset:0;z-index:17;pointer-events:none;background:linear-gradient(0deg,#06132aaa,transparent 20%,transparent 76%,#060f24aa)}
+#final-show[hidden],#final-show [hidden]{display:none}
+#final-show button{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));z-index:1;pointer-events:auto;min-height:42px;border:1px solid #ffffff5c;background:#09142dde;color:white;font-weight:700;font-size:13px}
+#final-show button:is(:hover,:focus-visible){color:var(--accent);border-color:var(--accent)}
+.ft-title{max-width:64%;overflow-wrap:anywhere;position:absolute;bottom:max(5vh,env(safe-area-inset-bottom));left:4vw;padding-left:1em;border-left:5px solid var(--accent);text-shadow:0 2px 6px #000d;font-weight:900;letter-spacing:.03em}
+.ft-title span{display:block;color:var(--accent);font-size:clamp(10px,1.3vw,18px);letter-spacing:.14em}
+.ft-title strong{display:block;font-size:clamp(17px,3vw,50px);font-style:italic;letter-spacing:-.04em;line-height:1.15}
+.ft-card{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:1.4vmin;background:radial-gradient(ellipse at 50% 14%,#32578088,transparent 62%),repeating-linear-gradient(119deg,#99dbff09 0 1px,transparent 1px 70px),#070d26e8;overflow:hidden;text-align:center}
+.ft-card img{height:clamp(52px,19vmin,165px);width:auto;filter:drop-shadow(0 8px 20px #01042099)}
+.ft-card strong{font:italic 1000 clamp(52px,16vmin,210px)/.93 system-ui;letter-spacing:-.07em;transform:skew(-7deg);color:var(--accent);text-shadow:0 6px 40px #070c27}
+.ft-card b{max-width:92vw;overflow-wrap:anywhere;font-size:clamp(14px,3.4vmin,40px);letter-spacing:-.03em}
+.ft-card small{font-size:clamp(11px,2vmin,22px);font-weight:900;letter-spacing:.22em}
+.ft-card .ft-score{font:italic 900 clamp(18px,4.5vmin,65px)/1 system-ui;letter-spacing:.06em;border-block:1px solid #dce5ff40;padding:.38em 1.1em}
+@media(prefers-reduced-motion:no-preference){
+ .ft-card{animation:ftReveal .45s cubic-bezier(.18,.78,.26,1) both}
+ .ft-title,.ft-card>*{animation:ftRise .48s .1s cubic-bezier(.18,.78,.26,1) both}
+ .ft-card b,.ft-card .ft-score{animation-delay:.26s}
+}
+@keyframes ftReveal{from{clip-path:polygon(0 0,0 0,-38% 100%,0 100%)}to{clip-path:polygon(0 0,138% 0,100% 100%,0 100%)}}
+@keyframes ftRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:none}}
+@media(max-width:570px){
+ #intro.stadium .poster-text{max-width:55%}
+ #intro.stadium .cta{font-size:12px}
+ .ft-title{max-width:52%;padding-left:.6em}
+ #final-show button{font-size:11px}
+}
+#intro.static-hero .poster img{width:auto;max-width:53%;height:92%;object-fit:cover;object-position:50% 18%;right:0;bottom:0;mask-image:linear-gradient(to right,transparent,black 24%)}
+#intro.static-hero .poster:after{content:attr(data-hero);position:absolute;bottom:5%;right:4%;padding:.23em .66em;border-left:3px solid #86ffdd;background:#08142add;color:white;font:italic 900 clamp(12px,1.5cqw,24px)/1.2 system-ui}

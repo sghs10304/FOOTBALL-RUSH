@@ -1,8 +1,10 @@
+import {teamName,fieldKits} from '../teams.js';
+import {crestURL} from '../editor.js';
 import {profile,card} from '../cards.js';
 import {shirts} from '../core/match.js';
 const names={indirect:'간접 프리킥',kickoff:'킥오프',goalKick:'골킥',throw:'스로인',penalty:'페널티킥',freeKick:'프리킥',corner:'코너킥'};
 const $=id=>document.getElementById(id);
-let previous,animation;
+let previous,animation,lastClubs;
 export function broadcast(s){
  const m=s.match,phase=m?.phase;
  const city=!!s.guest;
@@ -12,7 +14,15 @@ export function broadcast(s){
  info.hidden=true;
  if(!m){previous=null;return;}
  function write(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
- write('team-a',city?'CITY':'RUSH');write('team-b',city?'RUSH':'CITY');
+ write('team-a',teamName(s,false));write('team-b',teamName(s,true));
+ if(s.clubs&&s.clubs!==lastClubs){
+  lastClubs=s.clubs;
+  for(const [i,el] of [$('team-a'),$('team-b')].entries()){
+   const side=i^Number(city),club=s.clubs[side];
+   el.style.backgroundImage='url("'+crestURL(club.crest)+'")';el.title=club.name;
+   el.style.borderBottom='3px solid '+fieldKits(s.clubs)[side].shirt;
+  }
+ }
  write('half',m.period===3?'GOLDEN GOAL':m.period+'H');
  if(phase==='goal'&&previous!=='goal'+m.period)$('goals').animate([{transform:'translateY(-35%)',opacity:.2},{transform:'none',opacity:1}],290);
  write('goals',s.score+'  –  '+s.awayScore);
@@ -41,10 +51,11 @@ export function broadcast(s){
  const opening=reset&&m.restart.kind==='kickoff'&&m.counts.kickoff===1;
  curtain.classList.toggle('opening',opening);
  if(opening){
-  write('cue',$('team-a').textContent+'　VS　'+$('team-b').textContent);write('cue-score','');
+  write('cue',$('team-a').textContent+'　VS　'+$('team-b').textContent);write('cue-score',s.clubs?s.clubs[+city].name+'　 /　'+s.clubs[+!city].name:'');
   for(const team of [[...s.players,s.homeKeeper],[...s.rivals,s.keeper]]){
    const row=document.createElement('div');
    row.innerHTML=team.map(q=>card(profile(q).id,q.role,shirts[q.id],'',q.id)).join('');
+   if(s.clubs){const badge=new Image();badge.src=crestURL(s.clubs[+(team[0].away!==city)].crest);badge.className='lineup-badge';row.prepend(badge);}
    slots.append(row);
   }
  }else if(phase==='break'){

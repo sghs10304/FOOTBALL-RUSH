@@ -39,7 +39,7 @@ export function prepareHeaders(s,input,guest){
   const player=human?team.find(q=>q.id===id):team.slice().sort((a,c)=>gap(a,target)-gap(c,target))[0];
   if(!player||player.wallPose||player.challenge||player.stun>0)continue;
   if(human?(keys.action==='shoot'||keys.contain):!!s.match?.pass&&Math.abs(target.z)>14){
-   player.headUntil=s.tick+32;player.headSide=keys.x||0;
+   player.headUntil=s.tick+38;player.headSide=keys.x||0;
   }
   if(target.y>=1.54&&player.headUntil>=s.tick&&!player.leap&&target.time<=.27&&gap(player,target)<1+target.time*7){
    player.leap=32;spend(player,1.6);
@@ -67,9 +67,19 @@ export function header(s){
  const type=airStrike(p,b),head=type==='header'||type==='diving';
  const pressure=[...s.players,...s.rivals].some(q=>q.away!==p.away&&gap(q,p)<1.55);
  const rating=stat(p,head?'heading':'volley');
- const miss=(100-rating)*.044+(pressure?2.35:0)+(type==='overhead'?.8:0);
- const dx=side*(2.45*(p.headSide||0)+miss*Math.sin(s.tick*.73+p.id))-b.x,dz=-side*28-b.z,d=Math.max(.1,Math.hypot(dx,dz));
- const v=shoot?(head?14:20)+.095*(rating-70)-(pressure?1.8:0):16,t=d/v;
+ const miss=head?(100-rating)*.025+(pressure?1.18:0)+.35*fatigue(p):
+  (100-rating)*.044+(pressure?2.35:0)+(type==='overhead'?.8:0);
+ // Aim slightly away from the keeper when no side is requested.
+ const keeper=p.away?s.homeKeeper:s.keeper;
+ const open=side*(keeper?.x??0)>0?-1:1;
+ const target=head?(p.headSide?2.46*p.headSide:.68*open):2.45*(p.headSide||0);
+ const error=miss*Math.sin(s.tick*.73+p.id);
+ const dx=side*(target+error*(head&&p.headSide ? .61 : 1))-b.x,dz=-side*28-b.z,d=Math.max(.1,Math.hypot(dx,dz));
+ const incoming=Math.hypot(b.vx,b.vz);
+ const speed=head?16.4+Math.min(2.5,incoming*.115):20;
+ const v=shoot?speed+.095*(rating-70)-(pressure?(head?1.3:1.8):0):16;
+ const t=head?-Math.log1p(-Math.min(.95,BALL.drag*d/v))/BALL.drag:d/v;
+ const height=head?(pressure?1.05:.82):1.15;
  p.strike=type;p.strikeFoot=footFor(p,b);p.kick=.34;p.kickDir=Math.atan2(dx,dz);
  if(type==='overhead'||type==='diving')p.stagger=.6;
  touch(s,p);
@@ -78,7 +88,7 @@ export function header(s){
   else s.match.shotAt=null;
  }
  if(p.away)s.remoteId=p.id;else{s.activeId=p.id;if(shoot)s.attempts++;}
- Object.assign(b,{vx:v*dx/d,vz:v*dz/d,vy:shoot?clamp((1.15-b.y)/t+4.905*t,-4,4):5,spin:0,controlled:false,ownerId:null});
+ Object.assign(b,{vx:v*dx/d,vz:v*dz/d,vy:shoot?clamp((height-b.y)/t+4.905*t,head?-6:-4,head?6:4):5,spin:0,controlled:false,ownerId:null});
  if(type!=='overhead')p.yaw=Math.atan2(dx,dz);
  Object.assign(s,{counter:!!p.away,headerAt:s.tick,passTarget:null,meet:null,charge:0,action:null,
   status:shoot?(p.away?'awayShot':'shot'):'clear',challengeUntil:s.tick+10,controlLock:.24,

@@ -6,7 +6,7 @@ function dribbleSpeed(p){
  const pace=p.role?1+(stat(p,'speed')-80)*.005:1;
  const sprint=p.role?9.65:PLAYER.sprintSpeed;
  const top=p.sprinting?(p.close?6.6:sprint):p.close?4.15:PLAYER.speed;
- return top*pace*(p.role&&p.onBall&&!p.close?.955:1)*(1-(p.sprinting?.14:.025)*fatigue(p));
+ return top*pace*(p.role&&p.onBall&&!p.close?.955:1)*(1-(p.sprinting?.105:.025)*fatigue(p));
 
 }
 
@@ -30,12 +30,21 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
  const reverse=alignment<-.45&&speed>1;
  const cap=p.burst>0&&moving?(p.sprinting&&!p.close?10.8:7.6):dribbleSpeed(p);
  // Brake as a vector. Diagonal input has the same acceleration budget as axial input.
- const brake=!coast&&(!moving||alignment<.36||speed>cap+.1);
+ const lateral=moving?Math.abs(p.vx*mz-p.vz*mx)/Math.min(1,length):0;
+ const sliding=lateral>.65&&p.pivoting&&alignment<.995;
+ p.pivoting=!coast&&moving&&speed>1&&(alignment<.36||!!sliding);
+ const brake=!coast&&(!moving||alignment<.36||sliding||speed>cap+.1);
  const weight=p.onBall&&!p.close&&!p.receive;
  const base=p.burst>0&&moving?42:weight?(brake?(reverse?30:24):18.5):brake?PLAYER.braking+(reverse?10:5):PLAYER.acceleration+6;
  const acc=!p.role?base:base*(p.burst?1:(brake?.84:.67)*(1+(stat(p,brake?'balance':'acceleration')-80)*.009)*(brake?1:1-.30*Math.min(speed/10,1)));
- const dx=mx*cap-p.vx,dz=mz*cap-p.vz;
- const f=Math.min(1,dt*acc*(1-.09*fatigue(p))*(p.close?1.22:1)/Math.max(.001,Math.hypot(dx,dz)));
+ // Shed momentum along the old path before driving out of a sharp cut.
+ // Keep a little lateral drive even on the first step so a cut responds immediately.
+ const pivot=p.pivoting;
+ const grip=!moving?1.73:pivot?(reverse?1.28:1.74):1;
+ const drive=pivot?clamp((speed*alignment+.43*lateral)/cap,.15,1):1;
+ const dx=mx*cap*drive-p.vx,dz=mz*cap*drive-p.vz;
+ p.traction=acc*grip*(1-.09*fatigue(p))*(p.close?1.22:1);
+ const f=Math.min(1,dt*p.traction/Math.max(.001,Math.hypot(dx,dz)));
  if(coast){
   // The next dribble touch must predict this same velocity, even mid-acceleration.
   const carryCap=dribbleSpeed(p);
@@ -52,9 +61,9 @@ export function move(p,mx,mz,sprint,dt,close=false,coast=false){
   const delta=Math.atan2(mx,mz)-p.yaw;
   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
   if(!p.receive&&Math.abs(angle)>.55&&!p.burst)p.touch=Math.min(.035,p.touch);
-  const rate=(1-.055*fatigue(p))*(p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed))*(p.role?1+(stat(p,'agility')-80)*.007:1);
+  const rate=(1-.055*fatigue(p))*(p.burst>0?21:(p.close?21:weight?15.5:17)-Math.min(8,speed)*(pivot?.72:1))*(p.role?1+(stat(p,'agility')-80)*.007:1);
   p.turn=clamp(angle,-rate*dt,rate*dt);
-  if(speed>2.6&&Math.abs(angle)>.62&&!p.plant){
+  if(speed>2.6&&Math.abs(angle)>.62&&!p.plant&&alignment<.8){
    p.plant=.16;p.plantSide=-Math.sign(angle);p.plantYaw=p.yaw;
   }
   p.yaw+=p.turn;
@@ -88,7 +97,7 @@ export function contact(p,b,settle){
  const x=p.x-b.x+Math.sin(angle)*lead+fz*side;
  const z=p.z-b.z+Math.cos(angle)*lead-fx*side;
  const ax=p.inputX*cap-p.vx,az=p.inputZ*cap-p.vz;
- const ramp=Math.hypot(ax,az)/(period*(p.onBall&&!p.close?(cutting?24:p.role?13:18.5):cutting?32:p.role?17:24));
+ const ramp=Math.hypot(ax,az)/(period*(p.traction||PLAYER.acceleration));
  const avg=ramp>1?.5/ramp:1-.5*ramp;
  const drag=long&&!cutting?1.85:1.2;
  const gain=(drag/Math.expm1(drag*period)+drag)*(1+drag/120);

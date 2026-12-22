@@ -1,3 +1,5 @@
+import {teamName,fieldKits} from '../teams.js';
+import {crestURL} from '../editor.js';
 import {profile,card} from '../cards.js';
 import {roster} from '../core/roster.js';
 const $=id=>document.getElementById(id);
@@ -5,9 +7,10 @@ const pad=n=>String(n).padStart(2,'0');
 const clock=t=>pad(Math.floor(t/60))+':'+pad(t%60);
 const resets={indirect:'간접 프리킥',kickoff:'킥오프',throw:'스로인',corner:'코너킥',goalKick:'골킥',freeKick:'프리킥',penalty:'페널티킥'};
 export const label=p=>roster[p.identity||p.id]?.[0]||(p.id>=17||p.id===1?'시티 ':'러시 ')+p.number+'번';
-const team=away=>away?'CITY':'RUSH';
+
 let rendered;
 export function report(s){
+ const team=away=>teamName(s,!!away!==!!s.guest);
  const m=s.match,done=m?.phase==='finished';
  $('report').hidden=!done;
  $('period').textContent=m?['','전반','후반','골든골'][m.period]:'TIME';
@@ -26,6 +29,9 @@ export function report(s){
  rendered=m;
  const [left,right]=document.querySelectorAll('.result-score b');
  left.textContent=team(!!s.guest);right.textContent=team(!s.guest);
+ if(s.clubs)for(const [i,el] of [left,right].entries()){
+  const c=s.clubs[i^Number(!!s.guest)],img=new Image();img.src=crestURL(c.crest);img.className='club-emblem';el.prepend(img);el.title=c.name;
+ }
  $('report').classList.toggle('city-first',!!s.guest);
  const win=m.forfeit?m.stats[m.forfeit].away:s.score>s.awayScore;
  const title=$('outcome');title.textContent=(m.forfeit?'몰수 ':'')+(win?'승리':'패배');title.classList.toggle('loss',!win);

@@ -1,3 +1,5 @@
+import {teamName,fieldKits} from '../teams.js';
+import {crestURL} from '../editor.js';
 import * as T from 'three';
 import {profile,card,portrait} from '../cards.js';
 import {shirts,GOAL_SECONDS} from '../core/match.js';
@@ -89,7 +91,11 @@ export function lowerThird(s){
   const event=g.period===3?'GOLDEN GOAL':diff===0?'동점골':lead&&trailed?'역전골':lead?'리드골':'GOAL';
   const count=g.own?'자책골':stat.goals===3?'해트트릭':stat.goals===2?'멀티골':stat.goals+'골';
   box.dataset.tone=g.period===3?'gold':diff===0?'tie':lead&&trailed?'comeback':lead?'lead':'normal';
-  $('record').innerHTML=card(c.id,stat.role,stat.number,"",stat.id)+'<div><small>'+event+'　 /　'+(g.period===3?'ET':g.period+'H')+'　'+clock(g.second)+'</small><strong>'+stat.number+'　'+c.name+'</strong><b>'+(s.guest?'CITY':'RUSH')+'　'+s.score+' – '+s.awayScore+'　'+(s.guest?'RUSH':'CITY')+'</b><p>'+(stat.away!==!!s.guest?'CITY':'RUSH')+' · '+count+(a?'　도움 '+profile(a).name:'')+'</p></div>';
+  $('record').innerHTML=card(c.id,stat.role,stat.number,"",stat.id)+'<div><small>'+event+'　 /　'+(g.period===3?'ET':g.period+'H')+'　'+clock(g.second)+'</small><strong>'+stat.number+'　'+c.name+'</strong><b>'+teamName(s,false)+'　'+s.score+' – '+s.awayScore+'　'+teamName(s,true)+'</b><p>'+teamName(s,stat.away)+' · '+count+(a?'　도움 '+profile(a).name:'')+'</p></div>';
+  if(s.clubs){
+   const club=s.clubs[+(!!stat.away!==!!s.guest)],badge=new Image();badge.src=crestURL(club.crest);badge.className='club-emblem';
+   $('record').querySelector('p').prepend(badge);
+  }
   $('skip').disabled=s.duel&&g.tick==null;$('skip').textContent=s.duel?'세리머니 스킵 요청　↵':'세리머니 건너뛰기　↵';
  }
  if(g.tick!=null&&!g.own&&((stage===0&&t>.56)||(stage===1&&s.goalTimer<.8))){

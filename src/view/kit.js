@@ -1,7 +1,9 @@
+import {dress} from './uniform.js';
 import haaland from './star1.js';
 import salah from './star2.js';
 import vini from './star3.js';
 import jude from './star4.js';
+import {additions} from '../players.js';
 import {roster} from '../core/roster.js';
 const faces={haaland,salah,vini,jude};
 import {addHead} from './head.js';
@@ -11,7 +13,14 @@ import * as T from 'three';
 
 // Cross sections in millimetres, bottom to top. One indexed mesh per rigid bone.
 const material=new T.MeshLambertMaterial({vertexColors:true});
-function builder(parent,detail){
+material.userData.shared=true;
+function builder(parent,detail,kit){
+ const dyes=[];
+ function dye(role,fallback,rows,x=0,n=16){
+  const first=pos.length/3;
+  loft(kit?.[role]??fallback,rows,x,n);
+  if(kit)dyes.push({role,first,count:pos.length/3-first});
+ }
  const pos=[],rgb=[],indices=[];
  function loft(color,rows,x=0,n=16){
   if(!detail)n=Math.min(n,9);
@@ -39,6 +48,7 @@ function builder(parent,detail){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  if(dyes.length)geo.userData.kitDyes=dyes;
   geo.setIndex(indices);geo.computeVertexNormals();
   parent.add(new T.Mesh(geo,material));
  }
@@ -54,10 +64,11 @@ function builder(parent,detail){
    if(i&&j)indices.push(k-steps-2,k-1,k,k-steps-2,k,k-steps-1);
   }
  }
- return {loft,oval,finish,print};
+ return {loft,oval,dye,finish,print};
 }
 const ink=0x102637,lime=0xcaff61,white=0xf5fff7;
 const looks={
+ ...Object.fromEntries(additions.map(p=>[p.id,[p.skin,p.hair,p.boot]])),
  haaland:[0xd19a7d,0xb29466,0xbdf65c],salah:[0xa76642,0x201719,0xeaeaff],
  vini:[0x653927,0x16141a,0xcaff38],jude:[0x955d42,0x231c19,0xffffff],
  ronaldo:[0xc58665,0x211b19,0xffffff],
@@ -103,7 +114,7 @@ function jersey(mesh,id,teal){
  oval(lime,-69,1367,125,10,11,3);
  oval(white,71,1368,120,19,5,5);
  // Back print follows the curved fabric without a rectangular backing.
- const digits={5:'1011011',9:'1111011',4:"0110011",2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
+ const digits={3:'1111001',6:'1011111',8:'1111111',5:'1011011',9:'1111011',4:"0110011",2:'1101101',0:'1111110',1:'0110000',7:'1110000'};
  for(const [i,d] of [...String(id)].entries()){
   const x=(id>=10&&id!==11)?(i===0?-83:22):id===11?(i===0?-64:4):0;
   for(const [k,[dx,y,w,h]] of [[0,1386,39,9],[30,1343,10,45],[30,1262,10,45],[0,1220,39,9],[-30,1262,10,45],[-30,1343,10,45],[0,1303,39,9]].entries()){
@@ -118,6 +129,7 @@ function joint(parent,x,y){
 }
 // Lengths are ratios of the base rig. Height stays fixed when proportions change.
 export const profiles={
+ ...Object.fromEntries(additions.map(p=>[p.id,{...p,face:p.id}])),
  ...Object.fromEntries(['haaland','salah','vini','jude'].map((face,i)=>[31+i,{
   heightCm:roster[31+i][3],weightKg:[94,72,73,79][i],armLength:[1.09,1,1.01,1.06][i],
   legLength:[1.08,1,1.03,1.06][i],face,number:[9,11,7,5][i]}])),
@@ -132,23 +144,24 @@ export const profiles={
  10:{heightCm:187,weightKg:83,armLength:1.045,legLength:1.045,face:'ronaldo',number:7},
  11:{heightCm:181,weightKg:72,armLength:1.02,legLength:1.03,face:11}
 };
-export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
- const sculpt=parent=>builder(parent,detail);
+export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true,uniform){
+ const sculpt=parent=>builder(parent,detail,uniform?.kit);
  const {heightCm,weightKg,armLength,legLength,face}=profile;
  const [skin,hair,boot]=looks[face]||looks[7];
- const teal=id===2?0x874bff:id===1?0xff6423:id>=17?0xe43252:0x0ab39b;
+ const teal=id===2||profiles[id]?.keeper?0x874bff:id===1?0xff6423:id>=17&&id<35?0xe43252:0x0ab39b;
  const width=Math.sqrt(weightKg/76*181/heightCm);
  const offset=.91*(legLength-1);
  body.scale.set(width,heightCm/(181+offset*100),width);
  const pelvis=sculpt(body);
- pelvis.loft(ink,[[857,176,109,-8],[933,184,127,-8],[995,154,102],[1030,137,91]]);
+ pelvis.dye('shorts',ink,[[857,176,109,-8],[933,184,127,-8],[995,154,102],[1030,137,91]]);
  pelvis.finish();body.children.at(-1).position.y=offset;
  const spine=joint(body,0,.98+offset),chest=joint(spine,0,-.98);
  const neck=joint(chest,0,1.52),head=joint(neck,0,.08),faceRoot=joint(head,0,-1.60);
  const torso=sculpt(faceRoot);
- if(faces[face]||face==='mbappe'||face==='ronaldo'){
+ if(face>=35||faces[face]||face==='mbappe'||face==='ronaldo'){
   torso.loft(skin,[[1460,89,78,-7],[1510,74,72,-12],[1540,59,62,-10],[1600,56,63,-9],[1655,61,73,-14]]);
-    addHead(T,faceRoot,faces[face]||(face==='ronaldo'?crAtlas:atlas),face!=='mbappe',detail,face);
+  if(face===48)torso.oval(hair,0,1693,-120,35,36,35);
+  addHead(T,faceRoot,faces[face]||(face==='ronaldo'?crAtlas:atlas),face!=='mbappe',detail,face);
   if(face==='haaland')torso.oval(hair,0,1720,-119,34,33,36);
   if(['jude','salah','vini'].includes(face)){
    const count=detail?285:14;
@@ -164,22 +177,24 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
   }
  }else portrait(torso,face,skin,hair);
  torso.finish();
- jersey(sculpt(chest),profile.number??id,teal);
+ if(uniform?.kit)dress(chest,detail,uniform);
+ else jersey(sculpt(chest),profile.number??id,teal);
  const legs=[],arms=[];
  for(const s of [-1,1]){
   const hip=joint(body,s*.102,.91+offset),knee=joint(hip,0,-.422);
   hip.scale.y=legLength;
   const thigh=sculpt(hip),shin=sculpt(knee);
   thigh.loft(skin,[[-458,47,49,7],[-415,62,69,6],[-352,68,73],[-260,84,94],[-160,86,97]]);
-  thigh.loft(ink,[[-248,93,103],[-193,96,113],[-93,103,124,-9],[5,98,113,-5],[44,79,92]]);
-  thigh.loft(lime,[[-244,96,107],[-232,97,109]]);
-  thigh.oval(teal,s*96,-132,-5,8,104,24);
+  thigh.dye('shorts',ink,[[-248,93,103],[-193,96,113],[-93,103,124,-9],[5,98,113,-5],[44,79,92]]);
+  thigh.dye('accent',lime,[[-244,96,107],[-232,97,109]]);
+  if(uniform?.kit)thigh.dye('accent',teal,[[-235,7,26,-5],[-36,7,23,-4]],s*96,6);
+  else thigh.oval(teal,s*96,-132,-5,8,104,24);
   thigh.finish();
   shin.loft(skin,[[-143,50,54,-13],[-64,51,56],[-12,61,65,6],[26,52,55]]);
   shin.oval(skin,0,-6,53,36,43,19);
-  shin.loft(0xe2f7ef,[[-424,39,43],[-350,38,44,-7],[-272,45,52,-13],[-175,61,72,-21],[-136,61,69,-18],[-92,57,61,-9]]);
-  shin.loft(teal,[[-126,64,71,-15],[-91,59,63,-9]]);
-  shin.loft(ink,[[-117,65,72,-13],[-109,64,71,-12]]);
+  shin.dye('socks',0xe2f7ef,[[-424,39,43],[-350,38,44,-7],[-272,45,52,-13],[-175,61,72,-21],[-136,61,69,-18],[-92,57,61,-9]]);
+  shin.dye('accent',teal,[[-126,64,71,-15],[-91,59,63,-9]]);
+  shin.dye('collar',ink,[[-117,65,72,-13],[-109,64,71,-12]]);
   shin.finish();
   const ankle=joint(knee,0,-.4),shoe=sculpt(joint(ankle,0,.4));
   shoe.loft(boot,[[-468,54,132,70],[-447,59,136,70],[-422,55,125,65],[-396,49,78,23],[-376,43,49,0]]);
@@ -191,9 +206,9 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
   shoulder.scale.y=armLength;shoulder.rotation.z=s*.155;
   const wrist=joint(elbow,0,-.245),arm=sculpt(shoulder),sleeve=sculpt(elbow),hand=detail||id<=2?sculpt(joint(wrist,0,.245)):sleeve;
   arm.loft(skin,[[-329,37,41],[-286,45,46],[-218,54,62,3],[-139,57,61]]);
-  arm.loft(teal,[[-183,67,77],[-90,72,85],[-19,76,88],[30,65,72],[57,39,50,-3,-s*14],[65,18,28,0,-s*32]]);
-  arm.loft(ink,[[-188,69,79],[-160,70,81]]);
-  arm.loft(lime,[[-178,72,83],[-171,72,83]]);
+  arm.dye('sleeve',teal,[[-183,67,77],[-90,72,85],[-19,76,88],[30,65,72],[57,39,50,-3,-s*14],[65,18,28,0,-s*32]]);
+  arm.dye('collar',ink,[[-188,69,79],[-160,70,81]]);
+  arm.dye('accent',lime,[[-178,72,83],[-171,72,83]]);
   arm.finish();
   sleeve.loft(skin,[[-263,29,32],[-206,32,36],[-98,46,51],[-54,48,53],[12,39,42]]);
   if(s===-1)sleeve.loft(white,[[-253,32,35],[-218,34,38]]);
@@ -201,7 +216,7 @@ export function makeKit(body,id,profile=profiles[id]||profiles[7],detail=true){
   hand.oval(skin,0,-291,0,28,57,43);
   hand.oval(skin,-s*17,-301,36,16,39,18);
   for(let j=0;j<4;j++)hand.oval(skin,-s*5,-335,24-16*j,17,32-j*2,11,8);
-  if(id<=2)hand.oval(white,0,-345,0,86,139,74);
+  if(id<=2||profile.keeper)hand.oval(white,0,-345,0,86,139,74);
   hand.finish();arms.push({shoulder,elbow,wrist});
  }
  return {legs,arms,spine,neck,head};

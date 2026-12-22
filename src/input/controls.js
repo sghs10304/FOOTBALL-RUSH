@@ -16,7 +16,7 @@ export function createControls(){
  let pending=null;
  const keys=new Set(),touch=new Set();let touchRun=false,passTap=false,course=false,closeView=false,pushTap=false,reset=false,aim=Math.PI,qHeld=false,qCombo=false;
  const watched=new Set(['KeyH','KeyB','KeyT','KeyC','KeyV','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyD','KeyS','KeyZ','KeyW','KeyA','KeyQ','KeyE','KeyR','KeyF','ShiftLeft','ShiftRight']);
- window.addEventListener('keydown',e=>{if(watched.has(e.code)&&!['BUTTON','SELECT','INPUT'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(e.code);if(!e.repeat){
+ window.addEventListener('keydown',e=>{if(!document.querySelector('dialog[open]')&&watched.has(e.code)&&!['BUTTON','SELECT','INPUT'].includes(document.activeElement?.tagName)){e.preventDefault();keys.add(e.code);if(!e.repeat){
   taps.add(e.code);
   if(shift()&&e.code.startsWith('Arrow'))record(e.code);
  }if(e.code==='KeyQ'&&!e.repeat)qHeld=true;if(e.code==='KeyS'&&!e.repeat)passTap=true;if(e.code==='KeyT'&&!e.repeat)course=true;if(e.code==='KeyV'&&!e.repeat)closeView=!closeView;if(e.code==='KeyH'&&!e.repeat)pushTap=true;if(e.code==='KeyR'&&!e.repeat)reset=true;if(e.code==='KeyF'&&!e.repeat){if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});}}});

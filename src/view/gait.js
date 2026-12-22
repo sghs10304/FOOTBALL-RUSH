@@ -4,10 +4,14 @@ const A=.422,B=.400,TAU=Math.PI*2;
 const sat=x=>Math.max(0,Math.min(1,x));
 const ease=t=>t*t*(3-2*t);
 const mix=(a,b,t)=>a+(b-a)*t;
-function solve(leg,z,down,pitch){
- const d=Math.max(.04,Math.min(A+B,Math.hypot(z,down)));
- const knee=Math.acos(Math.max(-1,Math.min(1,(d*d-A*A-B*B)/(2*A*B))));
- const hip=-Math.atan2(z,down)-Math.atan2(B*Math.sin(knee),A+B*Math.cos(knee));
+function solve(leg,z,down,pitch,length=1){
+ const d=Math.max(.04,Math.min((A+B)*length,Math.hypot(z,down)));
+ // The hip's non-uniform Y scale also stretches the rotated shin. Solve
+ // for cos(knee) in the scaled rig rather than assuming two longer bones.
+ const l2=length*length,u=B*B*(l2-1),v=2*l2*A*B,w=l2*A*A+B*B-d*d;
+ const c=-2*w/(v+Math.sqrt(Math.max(0,v*v-4*u*w)));
+ const knee=Math.acos(Math.max(-1,Math.min(1,c)));
+ const hip=-Math.atan2(z,down)-Math.atan2(B*Math.sin(knee),length*(A+B*Math.cos(knee)));
  leg.hip.rotation.x=hip;
  leg.knee.rotation.x=knee;
  leg.ankle.rotation.x=pitch-hip-knee;
@@ -17,7 +21,17 @@ function solve(leg,z,down,pitch){
 // heel-up, knee-forward, then reaches out before the next landing.
 export function poseRunner(m,p,dt){
  if(m.body.rotation)m.body.rotation.x=0;
- const speed=Math.hypot(p.vx,p.vz);
+ // Advance from presented displacement, including network interpolation.
+ // Discard anchors across a camera cut, respawn or dropped frame.
+ const dx=p.x-m.lastX,dz=p.z-m.lastZ,distance=Math.hypot(dx,dz);
+ const continuous=dt>0&&dt<=.1&&distance<=dt*15+.03;
+ const speed=continuous?distance/dt:Math.hypot(p.vx,p.vz);
+ m.lastX=p.x;m.lastZ=p.z;
+ const canLock=continuous&&!p.jump&&!p.kick&&!p.trick&&!p.challenge&&!p.followTime&&
+  !p.jockey&&!p.wallPose&&!p.shield&&!p.receive&&!p.pushPose&&!p.down&&!p.dive&&!p.scoop&&!p.throwIn;
+ const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+ const sx=m.body.scale.x||1,sz=m.body.scale.z;
+ const stepRate=sat(speed/1.8);
  const blend=m.joints?1:1-Math.exp(-dt*18);
  const run=sat(speed/8.7),brake=p.brake||0,effort=sat(speed/3);
  const cadence=(1.48+.91*run+(p.close?.35:0))/Math.sqrt(m.legs[0].hip.scale?.y||1);
@@ -26,9 +40,9 @@ export function poseRunner(m,p,dt){
   const goal=p.foot===1?.5:0;
   m.offset=((goal-m.phase+1.5)%1)-.5;
  }
- const correction=Math.min(dt*1.1,Math.max(-dt*1.1,m.offset||0));
+ const correction=stepRate*Math.min(dt*1.1,Math.max(-dt*1.1,m.offset||0));
  m.offset=(m.offset||0)-correction;
- m.phase=(1+m.phase+dt*cadence*sat(speed/1.8)+correction)%1;
+ m.phase=(1+m.phase+dt*cadence*stepRate+correction)%1;
  const stance=mix(.39,.205,run);
  const travel=Math.min(.79,speed*stance/cadence/m.body.scale.z)*(1-.52*brake);
  const bounce=Math.cos((m.phase-stance/2)*TAU*2);
@@ -38,7 +52,8 @@ export function poseRunner(m,p,dt){
  const twist=Math.cos(TAU*m.phase)*effort;
  m.spine.rotation.x+=(.04+run*.26+.10*(p.burst>0)-.26*brake-m.spine.rotation.x)*blend;
  m.spine.rotation.z+=(-1.25*(p.turn||0)*effort-m.spine.rotation.z)*blend;
- m.spine.rotation.y=.19*twist;
+ m.spine.rotation.y=.19*twist-(p.turn||0)*plant;
+ m.spine.rotation.z-=(p.plantSide||0)*.11*plant;
  for(let i=0;i<2;i++){
   const leg=m.legs[i],arm=m.arms[i],side=i?1:-1;
   const t=(m.phase+i*.5)%1;
@@ -63,9 +78,38 @@ export function poseRunner(m,p,dt){
    z=mix(z,.34,cushion);lift+=.11*cushion;
   }
   const length=leg.hip.scale?.y||1;
-  solve(leg,z/length,.822-(sink+lift)/length,pitch);
+  solve(leg,z,.822*length-sink-lift,pitch,length);
   leg.ankle.rotation.y=plant&&side===p.plantSide?Math.sin(p.plantYaw-p.yaw)*.48*plant:0;
   leg.hip.rotation.z=side*(.035+.13*brake+.17*plant+(p.shield?.24:0));
+  const pivot=side===p.plantSide&&plant>.38;
+  const stanceFoot=canLock&&(pivot||t<=stance&&speed>.15);
+  leg.ankle.rotation.z=0;
+  if(stanceFoot){
+   // Save the ground contact once. Project it back into the rotated pelvis
+   // frame on subsequent steps instead of sweeping the boot around the hip.
+   const hip=leg.hip.position?.x??side*.102;
+   if(!leg.fixed){
+    const x=(hip+side*(.025+.065*brake))*sx;
+    const forward=(pivot?.21:z)*sz;
+    leg.groundX=p.x+cos*x+sin*forward;
+    leg.groundZ=p.z-sin*x+cos*forward;
+    leg.groundYaw=p.yaw;
+   }
+   const px=leg.groundX-p.x,pz=leg.groundZ-p.z;
+   const lateral=(cos*px-sin*pz)/sx-hip;
+   const along=(sin*px+cos*pz)/sz;
+   const down=.822*length-sink;
+   const roll=Math.atan2(lateral,down);
+   // Release a pivot once the foot is behind the reachable arc.
+   const reach=Math.hypot(lateral,along,down);
+   if(reach<=.822*length+.002){
+    solve(leg,along,Math.hypot(down,lateral),0,length);
+    leg.hip.rotation.z=roll;
+    leg.ankle.rotation.z=-roll;
+    leg.ankle.rotation.y=Math.max(-.6,Math.min(.6,Math.sin(leg.groundYaw-p.yaw)));
+   }
+   leg.fixed=reach<=.822*length+.002;
+  }else leg.fixed=false;
   const swing=Math.cos(TAU*(t+.1))*effort;
   arm.shoulder.rotation.x=.18+.85*swing;
   arm.shoulder.rotation.z=side*(.15+.12*effort+.38*brake);
