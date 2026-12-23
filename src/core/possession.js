@@ -17,9 +17,8 @@ export function collect(s,k,hands=true){
  const m=s.match,b=s.ball;
  if(hands&&!canHandle(s,k)){
   // The automatic keeper uses his feet. Penalise only an actual illegal hand contact.
-  if(insideBox(b.x,b.z,k.away)&&Math.hypot(b.x-k.x,b.z-k.z)<1.3)
-   restart(s,'indirect',!k.away,b.x,clamp(b.z,-24,24));
-  return false;
+  // No indirect free kick: a keeper who may not use his hands plays it with his feet.
+  return insideBox(b.x,b.z,k.away)&&Math.hypot(b.x-k.x,b.z-k.z)<1.3&&collect(s,k,false);
  }
  s.setKick=null;m.backpass=null;
  if(m.stats[m.last]?.away!==k.away&&s.status!=='dribble'&&hands)m.stats[k.id].saves++;

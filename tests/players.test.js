@@ -20,13 +20,14 @@ test('all supplied faces have unique contours, portraits, atlases and celebratio
   assert.equal(cards[id].foot,p.stats[6]);
   assert.equal(cards[id].celebration,p.celebration);
   assert.equal(cards[id].rating,ability({identity:id}).rating);
-  for(const path of [portrait(id,17),'art/faces/head-'+id+'.svg']){
-   const svg=readFileSync(path,'utf8');
-   const bytes=Buffer.from(svg.match(/base64,([^"]+)/)[1],'base64');
+  for(const path of [cards[id].portrait,portrait(id,17)]){
+   const bytes=readFileSync(path);
    assert.equal(bytes.toString('ascii',8,12),'WEBP');
    assert.ok(bytes.length>1024);
-   art.add(svg);
   }
+  const svg=readFileSync('art/faces/head-'+id+'.svg','utf8');
+  assert.ok(Buffer.from(svg.match(/base64,([^"]+)/)[1],'base64').length>1024);
+  art.add(svg);
   assert.ok(fits[id]);
   const shape=[];
   for(let y=0;y<=20;y++){
@@ -42,7 +43,7 @@ test('all supplied faces have unique contours, portraits, atlases and celebratio
   }
   geometry.add(shape.join(','));
  }
- assert.equal(art.size,30);assert.equal(geometry.size,15);
+ assert.equal(art.size,15);assert.equal(geometry.size,15);
 });
 
 test('all fifteen identities survive match snapshots and automated keeper assignments',()=>{

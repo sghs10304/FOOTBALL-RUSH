@@ -19,7 +19,7 @@ for(const id of [31,32,33,34,7,10,11,4,1,2,17,21,22,24,...additions.map(p=>p.id)
  const [name,short,position,height]=roster[id]||[id<=2?club+' GK':club+' '+id,club,id<=2?'GK':({17:'ST',21:'LM',22:'RM',24:'DF'})[id]];
  const [english,nation,number,celebration,secondary=[]]=bio[id]||[name,'',shirts[id],id%2?'punch':'group'];
  cards[id]={id,model:id,name,short,english,nation,number,position,secondary,height,celebration,
-  portrait:'./art/faces/'+id+(id>=35?'.svg':'.webp'),design:'night',edition:'night-'+id,...profiles[id],traits:[]};
+  portrait:'./art/faces/'+id+'.webp',design:'night',edition:'night-'+id,...profiles[id],traits:[]};
 }
 export const profile=p=>cards[p.identity||p.id];
 export function card(id,role,number,tag='',slot){
@@ -28,5 +28,5 @@ export function card(id,role,number,tag='',slot){
 }
 
 export function portrait(id,slot){
- return slot>=17&&id<35&&roster[id]?'./art/faces/city-'+id+'.webp':cards[id].portrait;
+ return slot>=17&&roster[id]&&roster[id][2]!=='GK'?'./art/faces/city-'+id+'.webp':cards[id].portrait;
 }

@@ -1,5 +1,5 @@
 # FOOTBALL RUSH
-Original low-poly 3D browser football game. CLUB & IMMERSION v2.0.2.
+Original low-poly 3D browser football game. CLUB & IMMERSION v2.0.3.
 
 ## Run
 Serve the repository over HTTP (`npm run dev`, then http://localhost:5173).
@@ -31,7 +31,7 @@ Open My Team, choose a shape and click a slot. Filter or sort the pool and place
 
 The keeper has eight seconds in hand before an opposing corner. A deliberate teammate pass is played with the feet. Illegal handling in the box gives an indirect free kick. A second yellow removes the player. A keeper dismissal or fewer than three remaining players ends the match. Added time is capped at 12 seconds per half with up to 2.4 seconds for a final attack. The offline goal replay stores up to 180 samples. Online play keeps the shared goal clock.
 
-For online play use matching v2.0.2 frontend and Worker builds. The join payload adds a validated formation, and new defensive inputs need the updated Worker. Updating static assets alone leaves the server on its existing rules. This branch does not deploy either component.
+For online play use matching v2.0.3 frontend and Worker builds. The join payload adds a validated formation, and new defensive inputs need the updated Worker. Updating static assets alone leaves the server on its existing rules. This branch does not deploy either component.
 
 ## Architecture
 - `src/core/config.js`: shared field and tuning constants.
@@ -104,6 +104,6 @@ The Pages frontend connects directly on room creation or join. The /health endpo
 - Static portraits live in `art/faces/`. The base portraits are keyed by identity. The city- variants are for visiting kits. Match numbers and roles follow slots.
 - Run `npm test` for simulation, wire, compatibility and presentation checks. Deploy the Worker and static client separately using the existing deployment steps. Updating a source branch alone does not upgrade active rooms.
 
-## CLUB & IMMERSION v2.0.2
+## CLUB & IMMERSION v2.0.3
 Open MY CLUB to edit the crest and home, away and keeper kits, check separate AI and online history, or link a guest account. The server validates squad and club edits. Only completed eligible matches earn XP. Level cap 100. Browser data alone cannot award XP. See [Worker and D1 setup](server/README.md) before deployment. Review likeness and asset rights before public distribution.
 Use Escape or II for the match menu. Online play continues. Switch or press while the opposing keeper holds the ball and challenge after release. Approach a shielded player from the side. Use D and up/down to direct a header. Run npm test with Node 24 and node tests/flow.cjs with Playwright for the local integration test.
