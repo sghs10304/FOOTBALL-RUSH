@@ -11,7 +11,7 @@ export default {
  async fetch(req,env,ctx){
   const url=new URL(req.url);
   if(url.pathname.startsWith('/api/'))return api(req,env,url,ctx);
-  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'2.0.2'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
+  if(url.pathname==='/health')return Response.json({game:'football-rush',version:'2.0.3'},{headers:{'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}});
   if(req.headers.get('Origin')!==origin)return new Response('Forbidden',{status:403});
   if(url.pathname==='/rooms'&&req.method==='GET'){
    return directory(env).fetch('https://internal/list');

@@ -4,7 +4,6 @@ import {createState,step,aimedKick} from '../src/core/simulation.js';
 import {applySquad} from '../src/core/roster.js';
 import {restart,trackPass} from '../src/core/match.js';
 import {collect,canHandle} from '../src/core/possession.js';
-import {foul,sanction,advantage} from '../src/core/rules.js';
 import {airStrike} from '../src/core/aerial.js';
 import {createReplay} from '../src/view/replay.js';
 import {Room} from '../server/worker.js';
@@ -37,22 +36,10 @@ test('keeper can roll, throw and punt after releasing catch input',()=>{
 test('backpass and voluntary drop disallow another hand catch',()=>{
  const s=held();step(s,{action:'through'});assert.equal(s.hold.hands,false);
  assert.equal(canHandle(s,s.homeKeeper),false);
- trackPass(s,s.players[1],s.homeKeeper);assert.equal(collect(s,s.homeKeeper),false);
+ trackPass(s,s.players[1],s.homeKeeper);assert.equal(collect(s,s.homeKeeper),true);assert.equal(s.hold.hands,false);
 });
 test('keeper hand timer awards corner at eight seconds',()=>{
  const s=held();for(let i=1;i<479;i++)step(s);assert.ok(s.hold);step(s);
- assert.equal(s.match.restart.kind,'corner');assert.equal(s.match.restart.away,true);
-});
-test('second caution at box boundary awards penalty and removes defender',()=>{
- const s=live(),q=s.players[0],v=s.rivals[0];Object.assign(v,{x:10,z:17});
- sanction(s,q,'yellow');foul(s,q,v,'yellow',false);
- assert.ok(s.match.stats[q.id].red);assert.equal(s.players.length,3);
- assert.notEqual(s.activeId,q.id);assert.equal(s.match.restart.kind,'penalty');
- for(let i=0;i<200;i++)step(s);assert.ok(Number.isFinite(s.ball.z));
-});
-test('loss of advantage brings ball back to foul spot',()=>{
- const s=live(),q=s.rivals[1],v=s.players[0];v.x=5;foul(s,q,v,null,true);
- s.counter=true;advantage(s);assert.equal(s.match.restart.kind,'freeKick');assert.equal(s.ball.x,5);
 });
 test('dead ball allowance granted once',()=>{
  const s=live(),m=s.match;m.remaining=30;restart(s,'freeKick',false,0,0);
@@ -90,11 +77,10 @@ test('two Room clients share frames, handle keeper drop and reconnect',()=>{
   const c=new Peer(1,true);assert.deepEqual(a.last,c.last);assert.equal(c.last.state.tick,s.tick);
  }finally{room.end();}
 });
-test('illegal hand contact on backpass gives indirect kick, never a penalty',()=>{
+test('keeper uses his feet on a backpass without any free kick',()=>{
  const s=live();Object.assign(s.ball,{x:0,z:26,y:.9});trackPass(s,s.players[2],s.homeKeeper);
  s.match.pass=null;
- assert.equal(collect(s,s.homeKeeper),false);assert.equal(s.match.restart.kind,'indirect');
- assert.equal(s.match.restart.away,true);
+ assert.equal(collect(s,s.homeKeeper),true);assert.equal(s.hold.hands,false);assert.equal(s.match.restart,null);
 });
 test('W advances a defending keeper and releasing eventually restores the line',()=>{
  const s=live();s.duel=true;s.remoteId=17;

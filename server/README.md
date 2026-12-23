@@ -1,4 +1,4 @@
-# FOOTBALL RUSH v2.0.2 서버 운영
+# FOOTBALL RUSH v2.0.3 서버 운영
 
 기존 `ROOMS` Durable Object와 Worker 이름, 클래스, v1 마이그레이션을 유지한다. 새 D1 바인딩은 `DB`다. API가 연결되지 않으면 AI 경기는 기기에서 계속 진행되며 해당 경기 XP는 지급되지 않는다.
 

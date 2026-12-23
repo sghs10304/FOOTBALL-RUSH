@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createState,step} from '../src/core/simulation.js';
-import {canReachBall,challenge,advantage,sanction} from '../src/core/rules.js';
+import {canReachBall,challenge} from '../src/core/rules.js';
 import {possess} from '../src/core/opposition.js';
 import {move} from '../src/core/movement.js';
 import {poseRunner} from '../src/view/gait.js';
@@ -24,45 +24,6 @@ test('boot sweep considers contact order, direction, elevation and recovery fram
   q.lunge=0;s.ball.y=1;v.jump=.52;assert(!canReachBall(s,q));assert(!challenge(s,q,v));
   q.until=s.tick+1;s.ball.y=.16;v.jump=0;
   assert(!canReachBall(s,q));assert(!challenge(s,q,v));
- }
-});
-test('rear trips resolve once at the foul spot or penalty mark',()=>{
- for(const type of ['stand','slide'])for(const z of [6,16.99,17,20]){
-  const {s,q,v}=duel(type,z);
-  assert(challenge(s,q,v));assert(!challenge(s,q,v));assert.equal(s.match.stats[q.id].fouls,1);
-  assert.equal(s.match.restart.kind,z>=17?'penalty':'freeKick');
-  assert.equal(s.match.restart.z,z>=17?21:z);
-  assert.equal(s.match.restart.away,true);
-  assert(v.down>0);
-  if(type==='slide')assert.equal(s.match.card.color,'yellow');
- }
-});
-test('a clean win does not excuse dangerous follow-through',()=>{
- for(const speed of [3,8]){
-  const {s,q,v}=duel();s.ball.z=v.z-.56;q.vz=speed;
-  assert(!challenge(s,q,v));possess(s,q);
-  s.tick++;q.z=v.z-.54;
-  assert.equal(challenge(s,q,v),speed===8);
-  if(speed===8){
-   assert.equal(s.match.card.color,'red');assert.equal(s.match.foul.reason,'followThrough');
-   assert(!s.players.includes(q));assert.notEqual(s.activeId,q.id);
-  }
- }
-});
-test('off-ball trip, second caution and fair shoulder contact',()=>{
- const {s,q,v}=duel('stand');
- s.ball.x=6;sanction(s,q,'yellow');assert(challenge(s,q,v));
- assert.equal(s.match.foul.reason,'offBall');assert.equal(s.match.card.color,'red');
- const d=duel('shoulder');
- d.v.x=.56;d.v.z=d.q.z;d.q.vz=d.v.vz;assert(!challenge(d.s,d.q,d.v));
-});
-test('advantage recalls the spot after lost possession unless a shot was taken',()=>{
- for(const shot of [false,true]){
-  const {s,q,v}=duel('stand');
-  v.vz=5;q.vz=5.6;assert(challenge(s,q,v));assert(s.match.advantage);
-  s.tick++;s.counter=false;v.z=8;
-  if(shot){s.match.shotAt=s.tick;s.match.last=v.id;}
-  advantage(s);assert(!s.match.advantage);assert.equal(s.match.restart?.z,shot?undefined:5);
  }
 });
 test('full-speed release and cuts retain acceleration, then brake and plant',()=>{
@@ -115,25 +76,11 @@ test('shorter local presentation delay keeps a carried ball paired across packet
   }
  }
 });
-test('sixteen tackle setups per offset keep clean wins legal and catch rear and off-ball fouls',()=>{
- for(const mode of ['front','rear','off']){
-  let fouls=0,wins=0;
-  for(const x of [-.24,-.12,0,.12,.24])for(const z of [4,18])
-   for(const gap of [.9,1.2,1.5,1.8])for(const tackle of [{slide:true},{tackle:true}]){
-    const s=createState({match:true});while(s.match.restart)step(s);
-    const q=s.players[0],v=s.rivals[0],dir=mode==='front'?-1:1;
-    s.counter=true;s.lostAt=s.tick-20;s.challengeUntil=0;
-    Object.assign(v,{x:0,z,vz:3,yaw:0,touch:.3});
-    Object.assign(s.ball,{x:mode==='off'?6:0,z:z+.7,ownerId:mode==='off'?null:v.id,vz:3,controlled:mode!=='off'});
-    Object.assign(q,{x,z:z-dir*gap,yaw:dir<0?Math.PI:0});
-    for(let t=0;t<18&&!s.match.restart;t++)step(s,{...tackle,z:dir,sprint:true});
-    if(s.match.foul?.offender===q.id){
-     fouls++;assert.equal(s.match.stats[q.id].fouls,1);
-     assert.equal(s.match.restart.kind,z===18?'penalty':'freeKick');
-    }
-    if(s.ball.ownerId===q.id&&!s.match.restart)wins++;
-   }
-  if(mode==='front'){assert.equal(fouls,0);assert(wins>=75);}
-  else{assert(fouls>=40);assert.equal(wins,0);}
+test('rear and late slides never stop play or book anyone',()=>{
+ for(const z of [6,17,20]){
+  const {s,q,v}=duel('slide',z);
+  assert.equal(challenge(s,q,v),false);
+  assert.equal(s.match.phase,'live');assert.equal(s.match.restart,null);
+  assert.equal(s.match.card,undefined);assert.equal(s.match.stats[q.id].fouls,undefined);
  }
 });

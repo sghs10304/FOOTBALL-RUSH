@@ -1,5 +1,4 @@
 import {releaseWall,holdWall,wallHit} from './wall.js';
-import {advantage} from './rules.js';
 import {keeperTurn} from './possession.js';
 import {footFor,precision,stat} from './ratings.js';
 import {hitFrame,advanceFlight,intercept,prepareHeaders,header} from './aerial.js';
@@ -138,7 +137,6 @@ export function step(s,input={},dt=STEP,guest={}){
  s.tick++;
  if(s.match){
   if(s.setKick&&s.ball.ownerId!==s.match.last)s.setKick=null;
-  advantage(s);
   for(const team of [s.players,s.rivals])for(const q of team){
    if(q.challenge&&s.tick>=q.until)q.challenge=null;
    q.stagger=Math.max(0,(q.stagger||0)-dt);q.down=Math.max(0,(q.down||0)-dt);

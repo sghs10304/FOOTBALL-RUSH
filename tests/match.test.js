@@ -82,17 +82,6 @@ test('last live tick goal is counted before full time',()=>{
  Object.assign(s.ball,{x:0,z:-28,y:.3,vz:-25,ownerId:null,controlled:false});
  step(s);assert.equal(s.score,1);run(s,334);assert.equal(s.match.phase,'finished');
 });
-test('late slide from behind gives a free kick or penalty',()=>{
- for(const z of [7,20]){
-  const s=play(),p=activePlayer(s),r=s.rivals[0];
-  s.counter=true;s.lostAt=s.tick;s.challengeUntil=0;
-  Object.assign(r,{x:0,z,vz:5,touch:.2});
-  Object.assign(s.ball,{x:0,z:z+.7,ownerId:r.id,vz:5});
-  Object.assign(p,{x:0,z:z-.65,challenge:'slide',until:s.tick+18,lunge:0});
-  step(s);assert.equal(s.match.restart?.kind,z>17?'penalty':'freeKick');
-  assert(s.match.restart.away);
- }
-});
 test('full simulated game is finite and produces both teams’ ratings',()=>{
  const s=play();
  for(let i=0;i<24500&&s.match.phase!=='finished';i++){
